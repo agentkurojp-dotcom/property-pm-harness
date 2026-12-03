@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>不動産PM基幹 3カラムUI プロトタイプ v0.1</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.5/dist/css/tabler.min.css" />
+<style>
+  :root{
+    --brand:#1e3a5f; --brand-soft:#eef4fb; --line:#e2e8f0;
+    --red:#e03131; --amber:#f59f00; --green:#2f9e44; --blue:#1c7ed6; --violet:#7048e8; --teal:#0c8599; --pink:#d6336c;
+  }
+  body{ background:#f4f6fa; color:#1e293b; font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif; height:100vh; overflow:hidden;}
+  .layout{ display:flex; height:calc(100vh - 56px); }
+  /* ===== Resize handles between columns ===== */
+  .col-resize-handle{
+    width:6px;
+    cursor:col-resize;
+    position:relative;
+    z-index:10;
+    touch-action:none;
+    user-select:none;
+    background:transparent;
+  }
+  .col-resize-handle::before{
+    content:'';
+    position:absolute;
+    left:50%;
+    top:0;
+    bottom:0;
+    width:1px;
+    background:var(--line);
+    transform:translateX(-50%);
+  }
+  .col-resize-handle:hover::before{
+    background:var(--brand);
+    width:2px;
+  }
+  .col-resize-handle:active::before{
+    background:var(--brand);
+    width:3px;
+  }
+  body.is-resizing{ cursor:col-resize !important; user-select:none !important; }
+  /* ===== Column 1 : NAV ===== */
+  .col-nav{ width:230px; min-width:230px; background:var(--brand); color:#fff; display:flex; flex-direction:column;}
+  .col-nav .brand{ padding:16px 18px; border-bottom:1px solid rgba(255,255,255,.12); font-weight:700; font-size:14px;}
+  .col-nav .brand small{display:block; font-weight:400; opacity:.6; font-size:10px;}
+  .nav-menu{ padding:10px 8px; flex:1; overflow-y:auto;}
+  .nav-item{ display:flex; align-items:center; gap:9px; padding:9px 12px; border-radius:8px; cursor:pointer; font-size:13px; color:rgba(255,255,255,.78); margin-bottom:2px;}
+  .nav-item:hover{ background:rgba(255,255,255,.09); color:#fff;}
+  .nav-item.active{ background:#fff; color:var(--brand); font-weight:600;}
+  .nav-item .badge{ margin-left:auto;}
+  .nav-sec{ font-size:10px; letter-spacing:.12em; opacity:.5; padding:12px 12px 4px; text-transform:uppercase;}
+  .col-nav .foot{ padding:12px 16px; border-top:1px solid rgba(255,255,255,.12); font-size:10px; opacity:.55; line-height:1.5;}
+  /* ===== Column 2 : LIST ===== */
+  .col-list{ width:380px; min-width:180px; border-right:1px solid var(--line); background:#fff; display:flex; flex-direction:column;}
+  .list-head{ padding:14px 16px 10px; border-bottom:1px solid var(--line);}
+  .list-title{ font-size:16px; font-weight:700;}
+  .list-body{ flex:1; overflow-y:auto;}
+  .row-card{ padding:12px 16px; border-bottom:1px solid #f1f5f9; cursor:pointer;}
+  .row-card:hover{ background:#f8fafc;}
+  .row-card.active{ background:var(--brand-soft); box-shadow:inset 3px 0 0 var(--brand);}
+  .row-title{ font-weight:600; font-size:13.5px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+  .row-sub{ font-size:11.5px; color:#64748b; margin-top:3px; line-height:1.45;}
+  .row-tags{ margin-top:6px; display:flex; gap:4px; flex-wrap:wrap;}
+  .chip{ font-size:10px; padding:1px 7px; border-radius:99px; background:#f1f5f9; color:#475569; border:1px solid #e2e8f0;}
+  /* ===== Column 3 : DETAIL ===== */
+  .col-detail{ flex:1; overflow-y:auto; background:#f8fafc;}
+  .detail-inner{ padding:20px 26px 40px;}
+  .detail-head{ background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin-bottom:16px;}
+  .card{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 20px; margin-bottom:14px;}
+  .card h4{ font-size:12px; letter-spacing:.08em; color:#64748b; text-transform:uppercase; margin-bottom:12px; font-weight:700;}
+  .schema-table td{ font-size:12.5px; padding:5px 8px; border-bottom:1px dashed #eef2f7;}
+  .schema-table td:first-child{ width:180px; color:#64748b; font-family:ui-monospace,monospace; font-size:11.5px;}
+  .badge-soft{ font-size:10.5px; padding:2px 8px; border-radius:99px; font-weight:600;}
+  .flag-水漏れ{background:#e7f5ff;color:#1971c2}. flag-クレーム{background:#fff0f6;color:#c2255c}
+  .flag-引っ越し{background:#fff9db;color:#e67700}. flag-相談{background:#f3f0ff;color:#6741d9}
+  .flag-設備故障{background:#fff0f6;color:#c2255c}. flag-契約{background:#e6fcf5;color:#0c8599}
+  .flag-税務{background:#fff4e6;color:#d9480f}. flag-その他{background:#f1f3f5;color:#495057}
+  .st-RECEIVED{background:#e7f5ff;color:#1971c2}.st-PENDING_SALES{background:#fff9db;color:#e67700}
+  .st-NEEDS_REVISION{background:#fff0f6;color:#c2255c}.st-PENDING_OWNER{background:#f3f0ff;color:#6741d9}
+  .st-VENDOR_DISPATCHING{background:#fff4e6;color:#d9480f}.st-IN_PROGRESS{background:#e6fcf5;color:#0c8599}
+  .st-RESOLVED{background:#ebfbee;color:#2f9e44}.st-CLOSED{background:#f1f3f5;color:#495057}
+  .st-CANCELLED{background:#f1f3f5;color:#868e96}
+  .st-DRAFT{background:#f1f3f5;color:#495057}.st-SENT{background:#e7f5ff;color:#1971c2}
+  .st-QUOTED{background:#fff9db;color:#e67700}.st-SELECTED{background:#ebfbee;color:#2f9e44}
+  .st-DECLINED{background:#fff0f6;color:#c2255c}
+  .j-table th{font-size:11px;color:#64748b;font-weight:700;}
+  .j-table td{font-size:12.5px;}
+  textarea.json{ font-family:ui-monospace,monospace; font-size:11.5px; width:100%; border:1px solid #cbd5e1; border-radius:8px; padding:10px; min-height:240px; background:#0f172a; color:#e2e8f0;}
+  .kpi{ font-size:22px; font-weight:800;}
+  .filter-bar{ display:flex; gap:8px; flex-wrap:wrap; padding:10px 16px; border-bottom:1px solid var(--line); background:#fbfdff;}
+  .filter-bar select,.filter-bar input{ font-size:12px; padding:4px 8px; border:1px solid #cbd5e1; border-radius:7px; max-width:170px;}
+  .er-box{ border-radius:10px; padding:10px 14px; font-size:12px; border:2px solid var(--line); background:#fff;}
+  .er-box h5{ font-weight:700; font-size:12.5px; margin-bottom:6px;}
+  .er-box ul{margin:0;padding-left:16px;font-size:11px;color:#475569;}
+  .er-arrow{ font-size:20px; color:#94a3b8; align-self:center;}
+  .screen{display:none;} .screen.active{display:block;}
+  .timeline{border-left:2px solid #e2e8f0; margin-left:6px; padding-left:16px;}
+  .timeline .t-item{position:relative; padding-bottom:14px; font-size:12.5px;}
+  .timeline .t-item::before{content:''; position:absolute; left:-22px; top:4px; width:9px; height:9px; border-radius:50%; background:var(--blue);}
+  .t-time{font-size:10.5px;color:#94a3b8; font-family:ui-monospace,monospace;}
+  .topbar{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 20px;gap:14px;}
+  .topbar .title{font-weight:700;font-size:14px;}
+  .pill-demo{font-size:10px;background:#fff9db;color:#e67700;border:1px solid #ffe69c;border-radius:99px;padding:2px 10px;}
+  /* LINE chat bubbles */
+  .chat{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .bub{max-width:78%;padding:7px 12px;border-radius:14px;font-size:12.5px;line-height:1.5}
+  .bub.in{align-self:flex-end;background:#dcf8c6;border-bottom-right-radius:4px}
+  .bub.out{align-self:flex-start;background:#eef2f7;border-bottom-left-radius:4px}
+  .bub .who{font-size:10px;color:#64748b;display:block;margin-bottom:2px}
+  .slip-frame{border:1px dashed #94a3b8;border-radius:10px;background:#fff; padding:14px; font-size:11px; color:#475569; font-family:ui-monospace,monospace; line-height:1.7}
+  .slip-frame .ok{color:#2f9e44;font-weight:700}
+  .slip-frame .warn{color:#e67700;font-weight:700}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="title">🏢 不動産PM基幹（社内ハーネス）</span>
+  <span class="pill-demo">UI プロトタイプ v0.1｜データはモック（ダミー）です</span>
+  <span style="margin-left:auto"></span>
+  <select onchange="setLang(this.value)" style="font-size:12px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:7px" title="UI Language">
+    <option value="ja">🇯🇵 日本語</option>
+    <option value="th">🇹🇭 ไทย</option>
+    <option value="en">🇬🇧 English</option>
+  </select>
+  <span style="font-size:12px;color:#64748b">👤 山田 太郎（管理者）</span>
+</div>
+
+<div class="layout">
+  <!-- ================= COLUMN 1 : NAV ================= -->
+  <div class="col-nav">
+    <div class="brand">PM HARNESS<small>3カラム・ワークスペース</small></div>
+    <div class="nav-menu" id="nav"></div>
+    <div class="foot">
+      設計準拠：Human-in-the-Loop<br>
+      Ticket × Proposal Version Lock<br>
+      vendor_dispatches 独立管理
+    </div>
+  </div>
+  <div class="col-resize-handle" id="resizeNavList"></div>
+
+  <!-- ================= COLUMN 2 : LIST ================= -->
+  <div class="col-list">
+    <div class="list-head">
+      <div class="list-title" id="listTitle">メニュー</div>
+      <div style="font-size:11px;color:#94a3b8" id="listCount"></div>
+    </div>
+    <div class="filter-bar" id="filterBar"></div>
+    <div class="list-body" id="listBody"></div>
+  </div>
+  <div class="col-resize-handle" id="resizeListDetail"></div>
+
+  <!-- ================= COLUMN 3 : DETAIL ================= -->
+  <div class="col-detail">
+    <div class="detail-inner" id="detailBody"></div>
+  </div>
+</div>
+
+<script>
+/* =====================================================
+   MOCK DATA（資料のエンティティに基づくスキーマ＋ダミー）
+   ===================================================== */
+
+// --- ユーザー（スタッフ）---
+const users = [
+  {id:"u01", name:"山田 太郎", role:"管理者", area:"バンコク", lang:"日本語", email:"yamada@pm.co.th", active:true},
+  {id:"u02", name:"佐藤 美香", role:"担当営業", area:"バンコク", lang:"日本語/タイ語", email:"sato@pm.co.th", active:true},
+  {id:"u03", name:"スパウィdee　K.", role:"PMスタッフ", area:"シラチャ", lang:"タイ語/英語", email:"supawdee@pm.co.th", active:true},
+  {id:"u04", name:"鈴木 健一", role:"経理", area:"バンコク", lang:"日本語", email:"suzuki@pm.co.th", active:false},
+];
+
+// --- オーナー（1名が複数物件を持つ：1:N）---
+const owners = [
+  {id:"ow01", name:"高橋 不動産管理（法人）", type:"法人", country:"タイ", contact:"高橋 誠", phone:"+66-2-1234-5678", line:"@takahashi_re", taxId:"0105558000001", props:["p01","p02"], payment:"管理会社受け（集金代行）", wht:true, note:"タイ税務対応：WHT 5%の50 Tawi回収必須"},
+  {id:"ow02", name:"Somchai Jaidee（個人）", type:"個人", country:"タイ", contact:"Somchai氏", phone:"+66-81-234-5678", line:"@somchai_j", taxId:"3-1234-5678-9", props:["p03"], payment:"オーナー直接振込（PM代行）", wht:false, note:"PromptPay QRを LINEへ自動送信"},
+  {id:"ow03", name:"NIHON Residence Co.,Ltd.", type:"法人", country:"タイ", contact:"田中 順子", phone:"+66-2-9876-5432", line:"@nihon_res", taxId:"0107559000022", props:["p04","p05","p06"], payment:"管理会社受け（サブリース）", wht:true, note:"月次 Owner Statement 自動生成対象"},
+];
+
+// --- 物件・案件（賃貸ステータスを持つ）---
+const properties = [
+  {id:"p01", name:"グランドメゾン渋谷町(promo)→バンコク Sukhumvit Residence", short:"スクムヴィット・レジデンス", owner:"ow01", rooms:42, addr:"Sukhumvit 31, Bangkok", area:"バンコク", status:"満室稼働中", rentSum:"2,940,000 THB", contractType:"管理会社受け", note:"RC造・築12年。下階入居中につき漏水注意。"},
+  {id:"p02", name:"グリーンパーク・シラチャ", short:"グリーンパーク", owner:"ow01", rooms:28, addr:"Si Racha, Chonburi", area:"シラチャ", status:"一部空室", rentSum:"1,120,000 THB", contractType:"管理会社受け", note:"空室2室。日本人駐在員需要が高い。"},
+  {id:"p03", name:"ラチャダ・コンド（Ratchada Condo）", short:"ラチャダ・コンド", owner:"ow02", rooms:15, addr:"Ratchadaphisek Rd, Bangkok", area:"バンコク", status:"満室稼働中", rentSum:"825,000 THB", contractType:"オーナー直接", note:"Wise海外送金が多く端数識別子運用中。"},
+  {id:"p04", name:"ニホンレジデンス・ポーナクアン", short:"ポーナクアン棟", owner:"ow03", rooms:36, addr:"Phra Khanong, Bangkok", area:"バンコク", status:"募集中等", rentSum:"1,980,000 THB", contractType:"サブリース", note:"法人社宅契約が中心。家賃=法人払い＋光熱費=個人払いの分離請求。"},
+  {id:"p05", name:"サンハイツ・ラプラオ", short:"サンハイツ", owner:"ow03", rooms:22, addr:"Lat Phrao, Bangkok", area:"バンコク", status:"満室稼働中", rentSum:"1,210,000 THB", contractType:"管理会社受け", note:"エアコン交換見積案件が進行中。"},
+  {id:"p06", name:"サイアム・テラス", short:"サイアム・テラス", owner:"ow03", rooms:30, addr:"Siam, Bangkok", area:"バンコク", status:"リニューアル中", rentSum:"0 THB", contractType:"サブリース", note:"修繕のため一時クローズ。"},
+];
+
+// --- 賃借人（引っ越し後も継続世話するため独立スキーマ。tenancies で物件と紐づく）---
+const tenants = [
+  {id:"t01", name:"佐藤 健太", type:"個人", corp:"ABC Trading (Thailand) Co.,Ltd.", nation:"日本", lang:"日本語", line:"@ksato", phone:"+66-89-111-2222", moveStatus:"在宅", nextMove:"未定", note:"社宅契約（WHT対象）。キッチン水漏れ案件の通報者。"},
+  {id:"t02", name:"田中 美咲", type:"個人", corp:"-", nation:"日本", lang:"日本語", line:"@mtanaka", phone:"+66-86-333-4444", moveStatus:"在宅", nextMove:"2027/03 更新検討", note:"更新・相談フラグ持ち。"},
+  {id:"t03", name:"XYZ Logistics Co.,Ltd.（法人社宅一括）", type:"法人", corp:"XYZ Logistics", nation:"日本", lang:"日本語", line:"@xyzlog", phone:"+66-2-555-1111", moveStatus:"在宅", nextMove:"-", note:"6部屋を一括賃借。請求書は法人宛。"},
+  {id:"t04", name:"James Wilson", type:"個人", corp:"Wise利用", nation:"オーストラリア", lang:"英語", line:"@jwilson", phone:"+66-95-777-8888", moveStatus:"退去済", nextMove:"移住先でも継続支援", note:"Wise送金での名義違い消込を経験。退去後もフラグ追跡対象。"},
+  {id:"t05", name:"スダラート・ポン（Sudarat P.）", type:"個人", corp:"-", nation:"タイ", lang:"タイ語", line:"@sudarat", phone:"+66-84-222-3333", moveStatus:"在宅", nextMove:"未定", note:"タイ語チャットでの問い合わせが主。"},
+];
+
+// --- tenancies（賃借人 × 物件の入居履歴：引っ越しをまたいで存続）---
+const tenancies = [
+  {id:"tn01", tenant:"t01", property:"p01", room:"302", rent:"35,000 THB", start:"2023-04-01", end:null, billSplit:"家賃=法人払い(WHT5%) / 光熱費=個人払い", status:"入居中"},
+  {id:"tn02", tenant:"t02", property:"p05", room:"105", rent:"48,000 THB", start:"2022-10-01", end:null, billSplit:"すべて個人払い", status:"入居中"},
+  {id:"tn03", tenant:"t03", property:"p01", room:"801/802/803", rent:"210,000 THB", start:"2021-06-01", end:null, billSplit:"すべて法人払い（インボイス）", status:"入居中"},
+  {id:"tn04", tenant:"t04", property:"p03", room:"B1", rent:"55,000 THB", start:"2024-01-15", end:"2026-08-31", billSplit:"個人払い（Wise送金）", status:"退去済"},
+  {id:"tn05", tenant:"t05", property:"p02", room:"505", rent:"40,000 THB", start:"2025-02-01", end:null, billSplit:"個人払い", status:"入居中"},
+];
+
+// --- 業者 ---
+const vendors = [
+  {id:"v01", name:"株式会社アクア設備", trade:"水まわり・配管", area:"バンコク・スクムヴィット", condo:"スクムヴィット・レジデンス", phone:"+66-2-000-1111", rating:4.8, note:"指定業者。パッキン交換¥18,500実績"},
+  {id:"v02", name:"東京水まわりサポート（BKK支店）", trade:"緊急対応24h", area:"バンコク全域", condo:"複数棟対応", phone:"+66-2-000-2222", rating:4.5, note:"夜間対応可。¥22,000見積。"},
+  {id:"v03", name:"シラチャ電気メンテ", trade:"電気・エアコン", area:"シラチャ", condo:"グリーンパーク", phone:"+66-38-000-3333", rating:4.2, note:"エアコン定期点検契約あり"},
+  {id:"v04", name:"ミナト配管工業", trade:"配管専門", area:"バンコク・ラプラオ", condo:"サンハイツ", phone:"+66-2-000-4444", rating:4.0, note:"予約満枠時に辞退実績あり"},
+  {id:"v05", name:"城南リフォーム設備", trade:"内装・リフォーム", area:"バンコク全域", condo:"サイアム・テラス", phone:"+66-2-000-5555", rating:4.6, note:"リニューアル案件のメイン候補"},
+  {id:"v06", name:"Wise消込コンサル（外部パートナー）", trade:"海外送金照合", area:"リモート", condo:"-", phone:"-", rating:4.9, note:"決済代行名義問題の照合支援"},
+];
+
+// --- フラグ（水漏れ・引っ越し・クレーム・相談など）---
+let flags = [
+  {id:"f01", type:"水漏れ", title:"キッチン下排水パイプの水漏れ", property:"p01", room:"302", tenant:"t01", vendor:"v01", assignee:"u02", status:"IN_PROGRESS", priority:"高", ts:"2026-12-03 08:12", src:"LINE", note:"写真2枚はR2保存済。トラップ下ナット付近の水滴。"},
+  {id:"f02", type:"相談", title:"契約更新の相談（更新料・条件）", property:"p05", room:"105", tenant:"t02", vendor:null, assignee:"u02", status:"PENDING_SALES", priority:"中", ts:"2026-12-02 15:40", src:"メール", note:"AI下書き作成済・営業承認待ち。"},
+  {id:"f03", type:"クレーム", title:"夜間の隣室騒音への苦情", property:"p01", room:"802", tenant:"t03", vendor:null, assignee:"u03", status:"RECEIVED", priority:"中", ts:"2026-12-02 22:10", src:"LINE", note:"タイ語⇔日本語翻訳で一次回答済。"},
+  {id:"f04", type:"引っ越し", title:"退去予定の受付（立会日程調整）", property:"p03", room:"B1", tenant:"t04", vendor:null, assignee:"u01", status:"RESOLVED", priority:"低", ts:"2026-11-25 10:00", src:"メール", note:"退去済。フラグは引っ越し後も賃借人に紐づく。"},
+  {id:"f05", type:"設備故障", title:"エアコン交換見積（3社相見積）", property:"p05", room:"201", tenant:"t03", vendor:"v03", assignee:"u02", status:"VENDOR_DISPATCHING", priority:"高", ts:"2026-12-01 09:30", src:"LINE", note:"vendor_dispatches で A/QUOTED, B/SENT, C/DRAFT。"},
+  {id:"f06", type:"税務", title:"50 Tawi（源泉徴収票）未回収アラート", property:"p01", room:"-", tenant:null, vendor:"v06", assignee:"u04", status:"PENDING_OWNER", priority:"中", ts:"2026-11-28 13:00", src:"システム", note:"オーナーow01のWHT証憑が未回収。"},
+  {id:"f07", type:"水漏れ", title:"浴室給湯管の微漏水（下階アラート）", property:"p02", room:"101", tenant:"t05", vendor:"v02", assignee:"u03", status:"IN_PROGRESS", priority:"高", ts:"2026-12-03 07:45", src:"LINE", note:"緊急連絡網に通知済。"},
+];
+
+// --- 業者手配（Ticket とは独立管理：設計 v0.2 準拠）---
+const dispatches = [
+  {id:"d01", flag:"f01", vendor:"v01", status:"SELECTED", quote:"¥18,500（パッキン交換・点検）", ts:"2026-12-03 09:05"},
+  {id:"d02", flag:"f01", vendor:"v02", status:"QUOTED",  quote:"¥22,000（本日15時訪問可）", ts:"2026-12-03 08:40"},
+  {id:"d03", flag:"f01", vendor:"v04", status:"DECLINED", quote:"本日予約満枠のため辞退", ts:"2026-12-03 08:20"},
+  {id:"d04", flag:"f05", vendor:"v03", status:"QUOTED",  quote:"エアコン交換 78,000 THB", ts:"2026-12-02 16:00"},
+  {id:"d05", flag:"f05", vendor:"v01", status:"SENT",    quote:"見積回答待ち（Outbox送信済）", ts:"2026-12-02 16:10"},
+];
+
+/* ---- LINE スリップOCR モック（タイ資金フロー資料のA/Bパターン準拠） ---- */
+const slips = [
+  {id:"s01", tenant:"t01", prop:"p01", room:"302", billMonth:"2026-11", expect:"家賃 35,000 THB（法人・WHT 5%対象）", method:"銀行振込（KBank）", paid:"33,250.00 THB", payer:"ABC Trading (Thailand) Co.,Ltd.", ref:"KBZ-20261203-0112", slipVerify:"✅ EasySlip検証：正当なスリップ", status:"WHT待ち",
+   ai:"着金額が請求額より5%少ない → 法人契約の源泉徴収（WHT 5%）と判定。LINEで50 Tawi（ภาษีหัก ณ ที่จ่าย）の写真送付を自動案内しました。",
+   chat:[["in","入居者（日本語）","振込みました。確認お願いします。"],["out","AI（自動返信）","ご入金ありがとうございます。法人契約の源泉徴収（5%）として 33,250 THB を確認しました。50 Tawiの写真を送っていただけますか？"],["in","入居者（日本語）","50tawi_nov.jpg を送信しました"]],
+   tawi:{st:"受取待ち", note:"受取後、オーナーow01のWHT証憑フォルダ（R2）へ自動保存"}},
+  {id:"s02", tenant:"t04", prop:"p03", room:"B1", billMonth:"2026-10", expect:"家賃 55,000.12 THB（端数識別子 .12 付）", method:"Wise海外送金", paid:"55,000.12 THB", payer:"Wise Asia-Pacific Pte Ltd.（決済代行名義）", ref:"WISE-88231 / Ref B1-1012", slipVerify:"⚠️ スリップにPromptPay QRなし → マルチモーダルLLMで構造化抽出", status:"消込済",
+   ai:"送金人名義がWise（決済代行）だが、金額の端数識別子（.12）とRefコードで部屋B1・賃借人t04と自動突合し消込完了。オーナーow02へタイ語で着金通知済み（パターンB）。",
+   chat:[["in","Tenant（English）","Sent the rent via Wise, reference WISE-88231."],["out","AI（自動返信）","入金を確認しました。55,000.12 THB（端数識別子 .12 → 部屋B1）を消込しました。"],["in","Tenant（ไทย）","แนบสลิปให้แล้วครับ"]],
+   tawi:{st:"-", note:"-"}},
+  {id:"s03", tenant:"t05", prop:"p02", room:"505", billMonth:"2026-12", expect:"家賃 40,000 THB（個人払い）", method:"PromptPay QR", paid:"40,000.00 THB", payer:"นางสาวสุดารัต พล", ref:"PP-505-1203", slipVerify:"⏳ SlipOK API で真贋判定中…", status:"OCR処理中",
+   ai:"スリップ画像を受信。OCR＋Slip検証APIで解析中。受取人名＝オーナーow02（Somchai Jaidee）のPromptPayと一致すれば自動消込します。",
+   chat:[["in","ผู้เช่า（ไทย）","ส่งสลิปค่ะ"],["out","AI（ตอบอัตโนมัติ）","รับสลิปเรียบร้อยค่ะ กำลังตรวจสอบรายละเอียดการชำระเงิน"]],
+   tawi:{st:"-", note:"-"}},
+  {id:"s04", tenant:"t03", prop:"p01", room:"801", billMonth:"2026-11", expect:"光熱費 4,200 THB（個人払い）※家賃は法人宛で入金済", method:"PromptPay QR", paid:"- 未入金", payer:"-", ref:"-", slipVerify:"-", status:"未入金",
+   ai:"マルチ請求（1部屋＝法人＋個人）：家賃（法人）は入金済、光熱費（個人払い）が未入金。期限の3日前にLINEリマインドを自動送信予定。双方の入金完了で部屋ステータスが「完全入金済」に更新されます。",
+   chat:[["out","AI（ตอบอัตโนมัติ）","ค่าไฟ ค่าน้ำ เดือนนี้ ค้างชำระ 4,200 บาท กรุณาชำระภายในวันที่ 6 ธันวาคม"]],
+   tawi:{st:"-", note:"-"}},
+];
+
+/* =====================================================
+   JEV 判定ルール（JSON編集パネル：デモ用）
+   実機では POST /v1/systemone（Jev / lev）を呼び出す想定。
+   このプロトタイプでは LLM は接続されておらず、
+   ローカルのルールマッチで代替表示する。
+   ===================================================== */
+let jevRules = {
+  "version": "2026-12-03",
+  "endpoint_note": "実運用：POST /v1/systemone に {state, questions} を送信 → Choice/Score/Noul + confidence を受取",
+  "confidence_threshold": 0.85,
+  "fallback": "confidence < threshold の場合は System2(上位LLM)または人間へエスカレーション",
+  "assignments": [
+    {"when": {"trade":"水まわり","area":"バンコク・スクムヴィット"}, "vendor":"v01", "priority":1},
+    {"when": {"trade":"緊急対応24h"}, "vendor":"v02", "priority":2},
+    {"when": {"trade":"電気・エアコン","area":"シラチャ"}, "vendor":"v03", "priority":1},
+    {"when": {"trade":"配管専門","area":"バンコク・ラプラオ"}, "vendor":"v04", "priority":2},
+    {"when": {"trade":"内装・リフォーム","condo":"サイアム・テラス"}, "vendor":"v05", "priority":1},
+    {"when": {"trade":"海外送金照合"}, "vendor":"v06", "priority":1}
+  ]
+};
+
+// モック：JEV風の型付き判定（実LLMではありません）
+function jevMockJudge(text){
+  const lower = text.toLowerCase();
+  const q = [
+    {key:"category", label:"相談カテゴリ判定", options:["水まわり","電気・エアコン","内装・リフォーム","海外送金照合","その他"], answer:
+      lower.includes("水")||lower.includes("漏")||lower.includes("配管") ? "水まわり" :
+      lower.includes("エアコン")||lower.includes("電気") ? "電気・エアコン" :
+      lower.includes("リフォーム")||lower.includes("内装") ? "内装・リフォーム" :
+      lower.includes("wise")||lower.includes("送金")||lower.includes("海外") ? "海外送金照合" : "その他"},
+    {key:"urgency", label:"緊急度（Choice）", options:["緊急","通常","低"], answer:
+      lower.includes("緊急")||lower.includes("すぐ")||lower.includes("漏") ? "緊急" : "通常"},
+    {key:"consent_owner", label:"オーナー事前承認要否（Choice）", options:["要","不要","要検討"], answer:
+      lower.includes("水")||lower.includes("交換") ? "要" : "不要"}
+  ];
+  let matched = null;
+  for(const a of jevRules.assignments){
+    const t = a.when.trade;
+    if(q[0].answer===t){ matched = a; break; }
+  }
+  return {questions:q, vendor: matched ? vendors.find(v=>v.id===matched.vendor) : null, confidence: matched ? 0.91 : 0.42};
+}
+
+/* =====================================================
+   SCREENS
+   ===================================================== */
+const screens = [
+  {id:"dashboard", icon:"🏠", title:"ダッシュボード", list:"kpi"},
+  {id:"settings", icon:"⚙️", title:"ユーザー設定", list:"user"},
+  {id:"cases", icon:"📋", title:"社内PM案件一覧", list:"case"},
+  {id:"flags", icon:"🚩", title:"フラグ一覧（全体）", list:"flag"},
+  {id:"myflags", icon:"📌", title:"担当案件のフラグ一覧", list:"myflag"},
+  {id:"line", icon:"💬", title:"LINE連携・スリップOCR", list:"slip"},
+  {id:"props", icon:"🏢", title:"案件登録（物件）", list:"prop"},
+  {id:"tenants", icon:"👤", title:"賃借人登録", list:"tenant"},
+  {id:"vendors", icon:"🔧", title:"業者登録", list:"vendor"},
+  {id:"jev", icon:"🧠", title:"Jev判定ルール", list:"jev"},
+];
+
+/* ---- 多言語ラベル（日本語 / タイ語 / 英語） ---- */
+let lang = "ja";
+const LBL = {
+  dashboard:{ja:"ダッシュボード",th:"แดชบอร์ด",en:"Dashboard"},
+  settings:{ja:"ユーザー設定",th:"ตั้งค่าผู้ใช้",en:"User Settings"},
+  cases:{ja:"社内PM案件一覧",th:"รายการงาน PM",en:"PM Cases"},
+  flags:{ja:"フラグ一覧（全体）",th:"ธงทั้งหมด",en:"All Flags"},
+  myflags:{ja:"担当案件のフラグ一覧",th:"ธงของฉัน",en:"My Flags"},
+  line:{ja:"LINE連携・スリップOCR",th:"LINE & OCR สลิป",en:"LINE & Slip OCR"},
+  props:{ja:"案件登録（物件）",th:"ลงทะเบียนอสังหาฯ",en:"Properties"},
+  tenants:{ja:"賃借人登録",th:"ลงทะเบียนผู้เช่า",en:"Tenants"},
+  vendors:{ja:"業者登録",th:"ลงทะเบียนผู้รับเหมา",en:"Vendors"},
+  jev:{ja:"Jev判定ルール",th:"กฎการตัดสิน Jev",en:"Jev Rules"},
+  grp_全体:{ja:"全体",th:"ทั้งหมด",en:"All"},
+  grp_マイワーク:{ja:"マイワーク",th:"งานของฉัน",en:"My Work"},
+  grp_マスタ登録:{ja:"マスタ登録",th:"ลงทะเบียนมาสเตอร์",en:"Master Data"},
+  grp_システム:{ja:"システム",th:"ระบบ",en:"System"},
+  count:{ja:"件",th:"รายการ",en:"items"},
+  summary:{ja:"サマリー",th:"ภาพรวม",en:"Summary"},
+  selectPrompt:{ja:"左のリストから選択してください",th:"เลือกรายการจากเมนูด้านซ้าย",en:"Select an item from the list"},
+  search:{ja:"🔍 検索…",th:"🔍 ค้นหา…",en:"🔍 Search…"},
+  priority_label:{ja:"優先度",th:"ความสำคัญ",en:"Priority"},
+  source_label:{ja:"受付経路",th:"ช่องทางรับเรื่อง",en:"Source"},
+  src_LINE:{ja:"LINE",th:"LINE",en:"LINE"},
+  src_メール:{ja:"メール",th:"อีเมล",en:"Email"},
+  src_システム:{ja:"システム",th:"ระบบ",en:"System"},
+};
+function t(k){ const e=LBL[k]; return e ? (e[lang]||e.ja) : k; }
+/* ---- ステータス多言語（ENコード → 表示言語）---- */
+const STATUS_LABELS = {
+  RECEIVED:{ja:"受付",th:"รับเรื่อง",en:"Received"},
+  PENDING_SALES:{ja:"営業承認待ち",th:"รอฝ่ายขายอนุมัติ",en:"Pending Sales"},
+  NEEDS_REVISION:{ja:"修正が必要",th:"ต้องแก้ไข",en:"Needs Revision"},
+  PENDING_OWNER:{ja:"オーナー承認待ち",th:"รอเจ้าของทรัพย์สินอนุมัติ",en:"Pending Owner"},
+  VENDOR_DISPATCHING:{ja:"業者手配中",th:"กำลังจัดหาผู้รับเหมา",en:"Vendor Dispatching"},
+  IN_PROGRESS:{ja:"対応中",th:"ดำเนินการ",en:"In Progress"},
+  RESOLVED:{ja:"解決済み",th:"แก้ไขแล้ว",en:"Resolved"},
+  CLOSED:{ja:"完了",th:"ปิดแล้ว",en:"Closed"},
+  CANCELLED:{ja:"キャンセル",th:"ยกเลิกแล้ว",en:"Cancelled"},
+  DRAFT:{ja:"下書き",th:"ร่าง",en:"Draft"},
+  SENT:{ja:"送信済み",th:"ส่งแล้ว",en:"Sent"},
+  QUOTED:{ja:"見積中",th:"เสนอราคา",en:"Quoted"},
+  SELECTED:{ja:"選定済み",th:"เลือกแล้ว",en:"Selected"},
+  DECLINED:{ja:"辞退",th:"ปฏิเสธ",en:"Declined"},
+};
+const PRIORITY_LABELS = {
+  高:{ja:"高",th:"สูง",en:"High"},
+  中:{ja:"中",th:"ปานกลาง",en:"Medium"},
+  低:{ja:"低",th:"ต่ำ",en:"Low"},
+};
+function statusLabel(code){ const m=STATUS_LABELS[code]; return m ? (m[lang]||m.ja) : code; }
+function priorityLabel(p){ const m=PRIORITY_LABELS[p]; return m ? (m[lang]||m.ja) : p; }
+function setLang(v){ lang=v; renderNav(); renderList(); renderDetail(); }
+
+/* 起動時パラメータ対応（#screen / ?lang=th|en|ja）→ initFromUrl() を最後に一度だけ呼ぶ */
+function initFromUrl(){
+  try{
+    const p = new URLSearchParams(location.search);
+    if(p.get("lang") && ["ja","th","en"].includes(p.get("lang"))) lang = p.get("lang");
+    const h = (location.hash||"").slice(1);
+    if(h && screens.find(x=>x.id===h)) state.screen = h;
+  }catch(e){ /* URLアクセス不可の環境では無視 */ }
+}
+function billLabel(m){ if(!m) return "-"; return lang==="th" ? "ประจำเดือน "+m : lang==="en" ? "Billing month "+m : m+"請求分"; }
+
+const state = {screen:"dashboard", selected:null, sort:"ts_desc", filterType:"すべて", filterSt:"すべて", filterProp:"すべて", q:""};
+
+/* ===== Column width dragging (resize) ===== */
+const COL_MIN = 180;          // minimum px per column
+const colNav = document.querySelector(".col-nav");
+const colList = document.querySelector(".col-list");
+const colDetail = document.querySelector(".col-detail");
+let navW = parseInt(getComputedStyle(colNav).width, 10);
+let listW = parseInt(getComputedStyle(colList).width, 10);
+let detailW = parseInt(getComputedStyle(colDetail).width, 10);
+
+function applyColWidths(){
+  colNav.style.width = navW + "px";
+  colList.style.width = listW + "px";
+  colDetail.style.width = detailW + "px";
+}
+
+function startResize(handleId, which){
+  return function(e){
+    e.preventDefault();
+    document.body.classList.add("is-resizing");
+    const startX = e.clientX;
+    const startNav = navW;
+    const startList = listW;
+    const startDetail = detailW;
+
+    function onMove(ev){
+      const dx = ev.clientX - startX;
+      if(which === "nav-list"){
+        // drag between NAV and LIST: change nav width, keep list min
+        let n = startNav + dx;
+        if(n < COL_MIN) n = COL_MIN;
+        // ensure list doesn't shrink below min via total constraint
+        const avail = window.innerWidth - n - COL_MIN; // detail at least COL_MIN
+        if(avail < COL_MIN + startList) { /* detail hits min */ }
+        navW = n;
+        listW = startList; // keep list same; detail absorbs change
+        detailW = window.innerWidth - navW - listW;
+        if(detailW < COL_MIN){
+          detailW = COL_MIN;
+          listW = window.innerWidth - navW - detailW;
+          if(listW < COL_MIN) listW = COL_MIN;
+        }
+        applyColWidths();
+      } else {
+        // drag between LIST and DETAIL: change list width, detail absorbs
+        let l = startList + dx;
+        if(l < COL_MIN) l = COL_MIN;
+        listW = l;
+        detailW = window.innerWidth - navW - listW;
+        if(detailW < COL_MIN){
+          detailW = COL_MIN;
+          listW = window.innerWidth - navW - detailW;
+          if(listW < COL_MIN) listW = COL_MIN;
+        }
+        applyColWidths();
+      }
+    }
+
+    function onUp(){
+      document.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseup", onUp);
+      document.body.classList.remove("is-resizing");
+    }
+
+    document.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseup", onUp);
+  };
+}
+
+document.getElementById("resizeNavList").addEventListener("mousedown", startResize("resizeNavList","nav-list"));
+document.getElementById("resizeListDetail").addEventListener("mousedown", startResize("resizeListDetail","list-detail"));
+
+/* ---------- helpers ---------- */
+const badge = (txt)=>{const cls=(txt||"").replace(/[^A-Za-z_]/g,"");return `<span class="badge badge-soft st-${cls}">${statusLabel(txt)}</span>`;};
+const flagChip = (t)=>`<span class="badge badge-soft flag-${t}">${t}</span>`;
+const fmtTs = (s)=>s;
+function countUnread(f){ return f.filter(x=>["RECEIVED","PENDING_SALES"].includes(x.status)).length; }
+
+/* ---------- NAV ---------- */
+function renderNav(){
+  const nav = document.getElementById("nav");
+  const groups = [["全体","dashboard","cases","flags","line"],["マイワーク","myflags"],["マスタ登録","props","tenants","vendors"],["システム","settings","jev"]];
+  nav.innerHTML = groups.map((g,i)=>
+    `<div class="nav-sec">${t("grp_"+g[0])}</div>` + g.slice(1).map(id=>{
+      const s = screens.find(x=>x.id===id);
+      let b = "";
+      if(id==="flags"){ const n=countUnread(flags); if(n) b=`<span class="badge bg-danger">${n}</span>`; }
+      if(id==="myflags"){ const n=flags.filter(f=>f.assignee==="u02"&&["RECEIVED","PENDING_SALES"].includes(f.status)).length; if(n) b=`<span class="badge bg-warning text-dark">${n}</span>`; }
+      return `<div class="nav-item ${state.screen===id?"active":""}" onclick="go('${id}')"><span>${s.icon}</span>${t(id)}${b}</div>`;
+    }).join("")
+  ).join("");
+}
+
+/* ---------- LIST + FILTER ---------- */
+function applyFilter(items){
+  let out = items.filter(it=>{
+    if(state.filterType!=="すべて" && it.type && it.type!==state.filterType) return false;
+    if(state.filterSt!=="すべて" && it.status && it.status!==state.filterSt) return false;
+    if(state.filterProp!=="すべて" && it.property && it.property!==state.filterProp) return false;
+    if(state.q){
+      const hay = JSON.stringify(it).toLowerCase();
+      if(!hay.includes(state.q.toLowerCase())) return false;
+    }
+    return true;
+  });
+  const S = state.sort;
+  const byTs=(a,b)=> (b.ts||"").localeCompare(a.ts||"");
+  const byPri=(a,b)=>{const o={"高":0,"中":1,"低":2};return (o[a.priority]??3)-(o[b.priority]??3);};
+  const byName=(a,b)=> (a.name||a.title||"").localeCompare(b.name||b.title||"","ja");
+  if(S==="ts_asc") out.sort((a,b)=>(a.ts||"").localeCompare(b.ts||""));
+  else if(S==="ts_desc") out.sort(byTs);
+  else if(S==="pri") out.sort(byPri);
+  else if(S==="name") out.sort(byName);
+  else if(S==="rent_desc") out.sort((a,b)=>parseFloat(String(b.rent||b.rentSum||0))-parseFloat(String(a.rent||a.rentSum||0)));
+  else if(S==="rooms") out.sort((a,b)=>(b.rooms||0)-(a.rooms||0));
+  else if(S==="rating") out.sort((a,b)=>(b.rating||0)-(a.rating||0));
+  return out;
+}
+
+function renderFilterBar(kind){
+  const bar = document.getElementById("filterBar");
+  let h = `<input placeholder="${t("search")}" value="${state.q}" onchange="state.q=this.value;renderList()">`;
+  h += `<select onchange="state.sort=this.value;renderList()">`+
+       (kind==="case"||kind==="flag"||kind==="myflag" ?
+         `<option value="ts_desc" ${state.sort==="ts_desc"?"selected":""}>新着順</option>
+          <option value="ts_asc" ${state.sort==="ts_asc"?"selected":""}>古い順</option>
+          <option value="pri" ${state.sort==="pri"?"selected":""}>優先度順</option>` : "") +
+       (kind==="prop" ? `<option value="rent_desc" ${state.sort==="rent_desc"?"selected":""}>賃料総額順</option>
+                        <option value="rooms" ${state.sort==="rooms"?"selected":""}>部屋数順</option>
+                        <option value="name" ${state.sort==="name"?"selected":""}>名称順</option>`:"")+
+       (kind==="vendor" ? `<option value="rating" ${state.sort==="rating"?"selected":""}>評価順</option>
+                          <option value="name" ${state.sort==="name"?"selected":""}>名称順</option>`:"")+
+       (kind==="tenant" ? `<option value="name" ${state.sort==="name"?"selected":""}>名称順</option>`:"")+
+       `</select>`;
+  if(kind==="flag"||kind==="myflag"){
+    h += `<select onchange="state.filterType=this.value;renderList()">
+      <option ${state.filterType==="すべて"?"selected":""}>すべて</option>
+      ${["水漏れ","引っ越し","クレーム","相談","設備故障","税務","その他"].map(t=>`<option ${state.filterType===t?"selected":""}>${t}</option>`).join("")}
+    </select>`;
+    h += `<select onchange="state.filterSt=this.value;renderList()">
+      <option ${state.filterSt==="すべて"?"selected":""}>状態:すべて</option>
+      ${["RECEIVED","PENDING_SALES","NEEDS_REVISION","PENDING_OWNER","VENDOR_DISPATCHING","IN_PROGRESS","RESOLVED","CLOSED","CANCELLED"].map(t=>`<option ${state.filterSt===t?"selected":""}>${t}</option>`).join("")}
+    </select>`;
+  }
+  if(kind==="case"||kind==="prop"){
+    h += `<select onchange="state.filterSt=this.value;renderList()">
+      <option ${state.filterSt==="すべて"?"selected":""}>状態:すべて</option>
+      ${["満室稼働中","一部空室","募集中等","リニューアル中"].map(t=>`<option ${state.filterSt===t?"selected":""}>${t}</option>`).join("")}
+    </select>`;
+  }
+  bar.innerHTML = h;
+}
+
+/* ---------- LIST RENDER ---------- */
+function renderList(){
+  const kind = screens.find(s=>s.id===state.screen).list;
+  document.getElementById("listTitle").textContent = t(state.screen);
+  renderFilterBar(kind);
+  const body = document.getElementById("listBody");
+  const cards = (arr, html) => {
+    document.getElementById("listCount").textContent = `${arr.length} ${t("count")}`;
+    body.innerHTML = arr.length ? arr.map(html).join("") : `<div style="padding:24px;color:#94a3b8;font-size:13px">該当なし</div>`;
+  };
+  const propOf = id=>properties.find(p=>p.id===id);
+  const userOf = id=>users.find(u=>u.id===id);
+  const tenantOf = id=>tenants.find(t=>t.id===id);
+
+  if(state.screen==="dashboard"){
+    const kpi = [
+      {label:"🚨 緊急確認待ち", n:flags.filter(f=>f.priority==="高"&&f.status!=="CLOSED").length, c:"var(--red)"},
+      {label:"🤖 AI下書き・承認待ち", n:flags.filter(f=>["RECEIVED","PENDING_SALES"].includes(f.status)).length, c:"var(--amber)"},
+      {label:"👑 オーナー承認待ち", n:flags.filter(f=>f.status==="PENDING_OWNER").length, c:"var(--violet)"},
+      {label:"🔧 業者手配中", n:dispatches.filter(d=>["SENT","QUOTED"].includes(d.status)).length, c:"var(--blue)"},
+      {label:"🏢 管理物件", n:properties.length, c:"var(--brand)"},
+      {label:"👤 管理賃借人", n:tenants.filter(t=>t.moveStatus==="在宅").length, c:"var(--teal)"},
+    ];
+    document.getElementById("listCount").textContent = t("summary");
+    body.innerHTML = kpi.map(k=>`<div class="row-card"><div class="row-title" style="color:${k.c}"><span class="kpi" style="color:${k.c}">${k.n}</span>&nbsp;${k.label}</div></div>`).join("");
+    return;
+  }
+
+  if(kind==="user"){
+    const arr = applyFilter(users);
+    cards(arr, u=>`<div class="row-card ${state.selected===u.id?"active":""}" onclick="select('user','${u.id}')">
+      <div class="row-title">${u.name} ${u.active?"":'<span class="badge bg-secondary">無効</span>'}</div>
+      <div class="row-sub">${u.role}｜${u.area}｜${u.lang}</div></div>`);
+    return;
+  }
+  if(kind==="case"){
+    const arr = applyFilter(properties.map(p=>({...p, status:p.status})));
+    cards(arr, p=>`<div class="row-card ${state.selected===p.id?"active":""}" onclick="select('case','${p.id}')">
+      <div class="row-title">${p.short} ${badge(p.status)}</div>
+      <div class="row-sub">${p.addr}｜${p.rooms}室｜${p.rentSum}/月<br>オーナー：${owners.find(o=>o.id===p.owner)?.name}</div>
+      <div class="row-tags"><span class="chip">${p.contractType}</span></div></div>`);
+    return;
+  }
+  if(kind==="flag"||kind==="myflag"){
+    let src = flags;
+    if(kind==="myflag") src = flags.filter(f=>f.assignee==="u02");
+    const arr = applyFilter(src);
+    cards(arr, f=>`<div class="row-card ${state.selected===f.id?"active":""}" onclick="select('${kind}','${f.id}')">
+      <div class="row-title">${flagChip(f.type)} ${badge(f.status)}</div>
+      <div class="row-sub">${f.title}<br>📍${propOf(f.property)?.short||"-"} ${f.room||""}｜担当：${userOf(f.assignee)?.name||"-"}｜${f.ts}</div></div>`);
+    return;
+  }
+  if(kind==="slip"){
+    const arr = applyFilter(slips);
+    cards(arr, s=>`<div class="row-card ${state.selected===s.id?"active":""}" onclick="select('slip','${s.id}')">
+      <div class="row-title">💬 ${s.method} <span class="chip">${s.status}</span></div>
+      <div class="row-sub">📍${propOf(s.prop)?.short||"-"} ${s.room}｜${billLabel(s.billMonth)}<br>請求：${s.expect}<br>入金：${s.paid}</div></div>`);
+    return;
+  }
+  if(kind==="prop"){
+    const arr = applyFilter(properties);
+    cards(arr, p=>`<div class="row-card ${state.selected===p.id?"active":""}" onclick="select('prop','${p.id}')">
+      <div class="row-title">${p.short} ${badge(p.status)}</div>
+      <div class="row-sub">${p.rooms}室｜${p.rentSum}/月｜${p.contractType}</div>
+      <div class="row-tags"><span class="chip">🏢 ${owners.find(o=>o.id===p.owner)?.name}</span></div></div>`);
+    return;
+  }
+  if(kind==="tenant"){
+    const arr = applyFilter(tenants);
+    cards(arr, t=>`<div class="row-card ${state.selected===t.id?"active":""}" onclick="select('tenant','${t.id}')">
+      <div class="row-title">${t.name} <span class="chip">${t.moveStatus}</span></div>
+      <div class="row-sub">${t.corp}｜${t.lang}</div>
+      <div class="row-tags">${tenancies.filter(x=>x.tenant===t.id).map(x=>`<span class="chip">${propOf(x.property)?.short} ${x.room}（${x.status}）</span>`).join("")}</div></div>`);
+    return;
+  }
+  if(kind==="vendor"){
+    const arr = applyFilter(vendors);
+    cards(arr, v=>`<div class="row-card ${state.selected===v.id?"active":""}" onclick="select('vendor','${v.id}')">
+      <div class="row-title">${v.name}</div>
+      <div class="row-sub">${v.trade}｜${v.area}｜★${v.rating}</div>
+      <div class="row-tags"><span class="chip">🏠 担当コンド：${v.condo}</span></div></div>`);
+    return;
+  }
+  if(kind==="jev"){
+    document.getElementById("listCount").textContent = "判定サンプル";
+    body.innerHTML = flags.slice(0,6).map(f=>`<div class="row-card ${state.selected===f.id?"active":""}" onclick="select('jev','${f.id}')">
+      <div class="row-title">${flagChip(f.type)}</div>
+      <div class="row-sub">${f.title}</div></div>`).join("");
+    return;
+  }
+}
+
+/* ---------- DETAIL RENDER ---------- */
+function schemaTable(rows){
+  return `<table class="table schema-table" style="margin:0">${rows.map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>`;
+}
+function dispatchTable(fid){
+  const rows = dispatches.filter(d=>d.flag===fid);
+  if(!rows.length) return `<div style="font-size:12px;color:#94a3b8">手配レコードなし</div>`;
+  return `<table class="table table-sm j-table"><thead><tr><th>業者</th><th>状態</th><th>見積/メモ</th><th>日時</th></tr></thead><tbody>${
+    rows.map(d=>{const v=vendors.find(x=>x.id===d.vendor);return `<tr><td>${v?.name||d.vendor}</td><td>${badge(d.status)}</td><td>${d.quote}</td><td style="font-size:11px">${d.ts}</td></tr>`;}).join("")}</tbody></table>`;
+}
+
+function renderDetail(){
+  const el = document.getElementById("detailBody");
+  const s = state.screen, id = state.selected;
+  const kind = screens.find(x=>x.id===s).list;
+  let h = "";
+
+  /* ---- dashboard ---- */
+  if(s==="dashboard"){
+    h = `
+    <div class="detail-head">
+      <h3 style="font-weight:800">朝のホーム画面</h3>
+      <div style="font-size:13px;color:#64748b">設計 v0.2 準拠：AIは「参照・下書き」まで、確定・送信は人間が承認します（Human-in-the-Loop）。</div>
+    </div>
+    <div class="card"><h4>エンティティ関連図（データモデル）</h4>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="er-box" style="flex:1;min-width:180px"><h5>👑 Owner（オーナー）</h5><ul><li>1人=N物件（1:N）</li><li>payment方式（A/B）</li><li>WHT有無</li></ul></div>
+        <div class="er-arrow">1 → N</div>
+        <div class="er-box" style="flex:1;min-width:180px"><h5>🏢 Property（物件・案件）</h5><ul><li>賃貸ステータス</li><li>契約区分（管理受/直接）</li><li>部屋マスタ</li></ul></div>
+        <div class="er-arrow">N : N</div>
+        <div class="er-box" style="flex:1;min-width:180px"><h5>👤 Tenant（賃借人）</h5><ul><li>引っ越しても存続</li><li>tenancies で入居履歴</li><li>法人/個人・言語</li></ul></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <div class="er-box" style="flex:1;min-width:180px"><h5>🚩 Flag（フラグ）</h5><ul><li>種別：水漏れ/引っ越し/クレーム/相談…</li><li>時刻・担当者・ステータス</li><li>Ticketとして提案バージョン管理</li></ul></div>
+        <div class="er-arrow">1 → N</div>
+        <div class="er-box" style="flex:1;min-width:180px"><h5>🔧 Vendor（業者）</h5><ul><li>得意分野・エリア</li><li>担当コンド割当</li><li>Jev判定で自動振分</li></ul></div>
+        <div class="er-arrow">独立管理</div>
+        <div class="er-box" style="flex:1;min-width:180px"><h5>🧠 Jev判定ルール</h5><ul><li>POST /v1/systemone</li><li>Choice/Score/Noul + confidence</li><li>低confidenceはSystem2へ</li></ul></div>
+      </div>
+    </div>
+    <div class="card"><h4>承認セーフガード（設計 v0.2 より）</h4>
+      <ul style="font-size:12.5px;line-height:1.9;margin:0;padding-left:20px">
+        <li><b>Proposal Version Lock：</b>差し戻し後の古い提案は無効化し、誤承認を防止</li>
+        <li><b>vendor_dispatches 分離：</b>複数業者の相見積状態（DRAFT/SENT/QUOTED/SELECTED/DECLINED）をTicket本体に混ぜない</li>
+        <li><b>緊急バイパス：</b>火災・ガス漏れ・重大漏水はAI分析をスキップし人間へ直通通知</li>
+      </ul>
+    </div>`;
+    el.innerHTML = h; return;
+  }
+
+  /* ---- user ---- */
+  if(kind==="user"){
+    const u = users.find(x=>x.id===id);
+    if(!u){ el.innerHTML=`<div class="detail-head">${t("selectPrompt")}</div>`; return; }
+    h = `<div class="detail-head"><h3 style="font-weight:800">👤 ${u.name}</h3><div style="font-size:12px;color:#94a3b8">users テーブル</div></div>
+    <div class="card"><h4>スキーマ</h4>${schemaTable([
+      ["ID<br><small>รหัส / ID</small>",u.id],["名称<br><small>ชื่อ / Name</small>",u.name],["役割<br><small>บทบาท / Role</small>",u.role],["エリア<br><small>พื้นที่ / Area</small>",u.area],["言語<br><small>ภาษา / Language</small>",u.lang],["メール<br><small>อีเมล / Email</small>",u.email],["有効<br><small>ใช้งานอยู่ / Active</small>",String(u.active)]
+    ])}</div>
+    <div class="card"><h4>権限（権限管理：管理者/担当営業）</h4>
+      <div style="font-size:13px;line-height:1.9">${u.role==="管理者"?"全物件・全データ閲覧／承認権限／設定変更":"担当物件のみ閲覧／承認権限（オーナー送信はWorkflow経由）"}</div></div>`;
+    el.innerHTML = h; return;
+  }
+
+  /* ---- case / prop ---- */
+  if(kind==="case"||kind==="prop"){
+    const p = properties.find(x=>x.id===id);
+    if(!p){ el.innerHTML=`<div class="detail-head">${t("selectPrompt")}</div>`; return; }
+    const ow = owners.find(o=>o.id===p.owner);
+    h = `<div class="detail-head"><h3 style="font-weight:800">🏢 ${p.short}</h3>
+      <div style="font-size:12px;color:#94a3b8">properties テーブル｜登録・編集は案件登録画面</div>
+      <div style="margin-top:8px">${badge(p.status)} <span class="chip">${p.contractType}</span></div></div>
+    <div class="card"><h4>スキーマ（賃貸ステータス・契約区分）</h4>${schemaTable([
+      ["ID<br><small>รหัส / ID</small>",p.id],["名称<br><small>ชื่อ / Name</small>",p.name],["オーナーID<br><small>รหัสเจ้าของ / Owner ID</small>",`${p.owner}（${ow?.name}）`],["部屋数<br><small>จำนวนห้อง / Rooms</small>",p.rooms+"室"],["住所<br><small>ที่อยู่ / Address</small>",p.addr],["エリア<br><small>พื้นที่ / Area</small>",p.area],
+      ["賃貸ステータス<br><small>สถานะการเช่า / Rental Status</small>",p.status],["賃料合計<br><small>ค่าเช่ารวม / Rent Sum</small>",p.rentSum],["契約区分<br><small>ประเภทสัญญา / Contract Type</small>",p.contractType],["備考<br><small>หมายเหตุ / Note</small>",p.note]
+    ])}</div>
+    <div class="card"><h4>入居中の賃借人（tenancies 経由）</h4>
+      ${tenancies.filter(t=>t.property===p.id).map(t=>{const tn=tenants.find(x=>x.id===t.tenant);return `<div style="font-size:13px;padding:6px 0;border-bottom:1px dashed #eef2f7"><b>${tn?.name}</b>（${t.room}）｜¥${t.rent}｜${t.status}<br><span style="font-size:11px;color:#64748b">${t.billSplit}</span></div>`;}).join("")||'<div style="font-size:12px;color:#94a3b8">なし</div>'}
+    </div>
+    <div class="card"><h4>この物件のフラグ</h4>
+      ${flags.filter(f=>f.property===p.id).map(f=>`<div style="font-size:13px;padding:6px 0">${flagChip(f.type)} ${f.title}</div>`).join("")||'<div style="font-size:12px;color:#94a3b8">なし</div>'}
+    </div>`;
+    el.innerHTML = h; return;
+  }
+
+  /* ---- tenant ---- */
+  if(kind==="tenant"){
+    const t = tenants.find(x=>x.id===id);
+    if(!t){ el.innerHTML=`<div class="detail-head">${t("selectPrompt")}</div>`; return; }
+    h = `<div class="detail-head"><h3 style="font-weight:800">👤 ${t.name}</h3>
+      <div style="font-size:12px;color:#94a3b8">tenants テーブル｜賃借人は引っ越しても「引き続き世話をする」対象として独立したレコードを維持します</div></div>
+    <div class="card"><h4>スキーマ</h4>${schemaTable([
+      ["ID<br><small>รหัส / ID</small>",t.id],["名称<br><small>ชื่อ / Name</small>",t.name],["区分<br><small>ประเภท / Type</small>",t.type],["法人<br><small>บริษัท / Corporation</small>",t.corp],["国籍<br><small>สัญชาติ / Nationality</small>",t.nation],["言語<br><small>ภาษา / Language</small>",t.lang],["LINE<br><small>LINE / LINE</small>",t.line],["電話<br><small>โทรศัพท์ / Phone</small>",t.phone],
+      ["入居ステータス<br><small>สถานะการเข้าอยู่ / Move Status</small>",t.moveStatus],["次回移動<br><small>การย้ายครั้งถัดไป / Next Move</small>",t.nextMove],["備考<br><small>หมายเหตุ / Note</small>",t.note]
+    ])}</div>
+    <div class="card"><h4>入居履歴（tenancies：物件との紐付け）</h4>
+      ${tenancies.filter(x=>x.tenant===t.id).map(x=>{const p=properties.find(y=>y.id===x.property);return `<div style="font-size:13px;padding:8px 0;border-bottom:1px dashed #eef2f7"><b>${p?.short} ${x.room}</b>｜${badge(x.status)}<br>
+        <span style="font-size:11.5px;color:#64748b">${x.start} 〜 ${x.end||"継続"}｜賃料 ${x.rent}<br>${x.billSplit}</span></div>`;}).join("")}
+      <div style="font-size:11px;color:#94a3b8;margin-top:6px">※ 退去後も賃借人レコードとフラグは存続し、移住先での継続支援・再契約に活用します。</div>
+    </div>
+    <div class="card"><h4>この賃借人のフラグ</h4>
+      ${flags.filter(f=>f.tenant===t.id).map(f=>`<div style="font-size:13px;padding:6px 0">${flagChip(f.type)} ${f.title}（${f.ts}）</div>`).join("")||'<div style="font-size:12px;color:#94a3b8">なし</div>'}
+    </div>`;
+    el.innerHTML = h; return;
+  }
+
+  /* ---- vendor ---- */
+  if(kind==="vendor"){
+    const v = vendors.find(x=>x.id===id);
+    if(!v){ el.innerHTML=`<div class="detail-head">${t("selectPrompt")}</div>`; return; }
+    h = `<div class="detail-head"><h3 style="font-weight:800">🔧 ${v.name}</h3><div style="font-size:12px;color:#94a3b8">vendors テーブル</div></div>
+    <div class="card"><h4>スキーマ（エリア×コンド割当）</h4>${schemaTable([
+      ["ID<br><small>รหัส / ID</small>",v.id],["名称<br><small>ชื่อ / Name</small>",v.name],["得意分野<br><small>ความเชี่ยวชาญ / Trade</small>",v.trade],["エリア<br><small>พื้นที่ / Area</small>",v.area],["担当コンド<br><small>คอนโดที่รับผิดชอบ / Assigned Condo</small>",v.condo],["電話<br><small>โทรศัพท์ / Phone</small>",v.phone],["評価<br><small>การให้คะแนน / Rating</small>","★"+v.rating],["備考<br><small>หมายเหตุ / Note</small>",v.note]
+    ])}</div>
+    <div class="card"><h4>Jev自動振分ルール上の位置づけ</h4>
+      <div style="font-size:13px;line-height:1.9">得意分野 <b>${v.trade}</b> ＋ エリア <b>${v.area}</b> ＋ 担当コンド <b>${v.condo}</b> の条件が Jev判定ルール（JSON）と一致した場合、この業者へ振分候補が提示されます。最終確定は人間の承認後に Workflow が送信します。</div></div>
+    <div class="card"><h4>この業者の手配履歴</h4>${dispatchTable(flags.find(f=>f.vendor===v.id)?.id||"")}</div>`;
+    el.innerHTML = h; return;
+  }
+
+  /* ---- flags / myflags / case list 用 detail ---- */
+  if(kind==="flag"||kind==="myflag"){
+    const f = flags.find(x=>x.id===id);
+    if(!f){ el.innerHTML=`<div class="detail-head">${t("selectPrompt")}</div>`; return; }
+    const p = properties.find(x=>x.id===f.property);
+    const tn = tenants.find(x=>x.id===f.tenant);
+    const as = users.find(x=>x.id===f.assignee);
+    const vd = vendors.find(x=>x.id===f.vendor);
+    h = `<div class="detail-head"><h3 style="font-weight:800">${flagChip(f.type)} ${f.title}</h3>
+      <small style="font-size:11px">${badge(f.status)} ${t("priority_label")}:${priorityLabel(f.priority)} ${t("source_label")}:${t("src_"+f.src)}</small></div></div>
+    <div class="card"><h4>基本情報</h4>${schemaTable([
+      ["フラグID<br><small>รหัสธง / Flag ID</small>",f.id],["区分<br><small>ประเภท / Type</small>",f.type],["物件<br><small>ทรัพย์สิน / Property</small>",`${f.property}（${p?.short} ${f.room||""}）`],
+      ["賃借人<br><small>ผู้เช่า / Tenant</small>",tn?tn.name:"-"],["業者<br><small>ผู้ขาย / Vendor</small>",vd?vd.name:"-"],["担当者<br><small>ผู้รับผิดชอบ / Assignee</small>",as?as.name:"-"],
+      ["タイムスタンプ<br><small>เวลา / Timestamp</small>",f.ts],["チケットステータス<br><small>สถานะตั๋ว / Ticket Status</small>",f.status],["備考<br><small>หมายเหตุ / Note</small>",f.note]
+    ])}</div>
+    <div class="card"><h4>業者手配状況（vendor_dispatches：Ticketと独立管理）</h4>${dispatchTable(f.id)}</div>
+    <div class="card"><h4>対応タイムライン</h4>
+      <div class="timeline">
+        <div class="t-item"><div class="t-time">${f.ts}</div>受付：${f.src}より ${f.title} を受付（Ticket発行）</div>
+        <div class="t-item"><div class="t-time">+5分</div>AI分析完了：関係ルール照合・返信下書きと業者候補を提案</div>
+        <div class="t-item"><div class="t-time">+12分</div>担当営業（${as?.name}）が承認 or 差し戻し（Proposal Version Lock 管理下）</div>
+        <div class="t-item"><div class="t-time">現在</div>ステータス：${f.status}｜オーナー確認・業者手配を並行管理</div>
+      </div></div>`;
+    el.innerHTML = h; return;
+  }
+
+  /* ---- LINE スリップOCR ---- */
+  if(s==="line"){
+    const sp = slips.find(x=>x.id===id);
+    if(!sp){ el.innerHTML=`<div class="detail-head">${t("selectPrompt")}</div>`; return; }
+    const pr = properties.find(x=>x.id===sp.prop);
+    const tn = tenants.find(x=>x.id===sp.tenant);
+    h = `<div class="detail-head"><h3 style="font-weight:800">💬 ${sp.method}（${sp.room}）</h3>
+      <div style="font-size:12px;color:#94a3b8">LINE公式アカウント着信スリップ｜${pr?.short}｜${billLabel(sp.billMonth)}</div>
+      <div style="margin-top:8px"><span class="chip">状態：${sp.status}</span> <span class="chip">${sp.slipVerify}</span></div></div>
+    <div class="card"><h4>OCR抽出結果（EasySlip / SlipOK ＋ マルチモーダルLLM）</h4>
+      ${schemaTable([
+        ["金額<br><small>จำนวนเงิน / Amount</small>", sp.paid],["想定<br><small>จำนวนที่คาดหวัง / Expected</small>", sp.expect],["支払者名<br><small>ชื่อผู้จ่ายเงิน / Payer Name</small>", sp.payer],["方法<br><small>วิธีการ / Method</small>", sp.method],["参照コード<br><small>รหัสอ้างอิง / Ref Code</small>", sp.ref],
+        ["照合対象<br><small>เป้าหมายการจับคู่ / Match Target</small>", `${tn?.name||"-"}（${sp.room}）`],
+        ["スリップ確認<br><small>การยืนยันสลิป / Slip Verify</small>", sp.slipVerify]
+      ])}
+      <div style="font-size:12px;margin-top:10px;padding:10px;background:#fff9db;border:1px solid #ffe69c;border-radius:8px">🤖 <b>AI判定：</b>${sp.ai}</div>
+    </div>
+    <div class="card"><h4>LINEチャット（入居者 ⇔ AI自動返信 / 日本語・タイ語・英語）</h4>
+      <div class="chat">${sp.chat.map(c=>`<div class="bub ${c[0]==="in"?"in":"out"}"><span class="who">${c[1]}</span>${c[2]}</div>`).join("")}</div>
+    </div>
+    ${sp.tawi.st!=="-" ? `<div class="card"><h4>50 Tawi（源泉徴収票）回収ステータス</h4>
+      <div style="font-size:13px">状態：<b>${sp.tawi.st}</b>｜${sp.tawi.note}</div></div>` : ""}
+    <div class="card"><h4>資金フロー区分（タイ戦略資料 A/Bパターン）</h4>
+      <div style="font-size:12.5px;line-height:1.9">この部屋の契約区分は <b>${pr?.contractType}</b>。${pr?.contractType==="オーナー直接"?"パターンB：受取人名＝オーナー名の一致を自動判定し、着金後オーナーのLINEへタイ語で通知します。":"パターンA：管理会社口座で自動消込し、月次Owner Statement（管理手数料・立替控除後）へ集約します。"}</div>
+    </div>
+    <div class="card"><h4>疑似スリップ画像（デモ）</h4>
+      <div class="slip-frame">─── BANK SLIP (demo) ───<br>DATE : 2026-12-03 09:41<br>AMOUNT : <span class="ok">${sp.paid}</span><br>SENDER : ${sp.payer}<br>REF : ${sp.ref}<br><span class="warn">${sp.slipVerify}</span></div>
+      <div style="font-size:11px;color:#94a3b8;margin-top:6px">※ 本物のスリップ画像の代わりにテキストの疑似レシートを表示しています（デモ）。</div>
+    </div>`;
+    el.innerHTML = h; return;
+  }
+
+  /* ---- jev ---- */
+  if(kind==="jev"){
+    const f = flags.find(x=>x.id===id);
+    if(!f){
+      el.innerHTML = `<div class="detail-head"><h3 style="font-weight:800">🧠 Jev判定ルール（JSON編集パネル）</h3>
+        <div style="font-size:12px;color:#64748b">業者の振分ロジックを JSON で編集できます。実運用では <code>POST /v1/systemone</code>（Jev / lev）へ state＋questions を送り、型付き判定（Choice / Score / Noul ＋ confidence）を受取ります。<br><b>※本プロトタイプではLLMは未接続で、ローカルのルール一致によるデモ表示です。</b></div></div>
+        <div class="card"><h4>ルールJSON（編集可 → 適用で反映）</h4>
+        <textarea class="json" id="jevEditor"></textarea>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button class="btn btn-primary btn-sm" onclick="applyJev()">適用</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="resetJev()">初期化</button>
+        </div></div>
+        <div class="card"><h4>サンプル入力 → 判定</h4>
+          <input id="jevInput" class="form-control form-control-sm" style="font-size:13px" placeholder="例：キッチンの水漏れで urgent、すぐ来てほしい">
+          <div style="margin-top:8px"><button class="btn btn-dark btn-sm" onclick="runJevSample()">▶ 判定を実行（デモ）</button></div>
+          <div id="jevOut" style="margin-top:12px"></div></div>
+        <div class="card"><h4>SOM接続設定（環境変数 SOM_BASE_URL / SOM_API_KEY / SOM_MODEL_NAME / SOM_CONFIDENCE_THRESHOLD 相当）</h4>
+          ${schemaTable([
+            ["SOMベースURL<br><small>URL หลักของ SOM / SOM Base URL</small>", `<input id="cfgUrl" value="${somCfg.baseUrl}" style="width:100%;font-size:12px;padding:4px;border:1px solid #cbd5e1;border-radius:6px">`],
+            ["モデル名<br><small>ชื่อโมデル / Model Name</small>", `<input id="cfgModel" value="${somCfg.modelName}" style="width:100%;font-size:12px;padding:4px;border:1px solid #cbd5e1;border-radius:6px">`],
+            ["信頼度閾値<br><small>เกณฑ์ความเชื่อมั่น / Confidence Threshold</small>", `<input id="cfgTh" type="number" step="0.01" value="${somCfg.threshold}" style="width:90px;font-size:12px;padding:4px;border:1px solid #cbd5e1;border-radius:6px">`]
+          ])}
+          <div style="margin-top:10px;display:flex;gap:8px">
+            <button class="btn btn-primary btn-sm" onclick="applySomCfg()">設定を保存</button>
+            <button class="btn btn-dark btn-sm" onclick="callSOMReal()">🌐 実API呼出し（POST /v1/systemone）</button>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:6px">開発MVP時はローカル lev（例：http://127.0.0.1:8009 / llama.cpp）、本番は TypeSafe AI Jev へ URL切替のみで移行できます。</div>
+        </div>`;
+      document.getElementById("jevEditor").value = JSON.stringify(jevRules, null, 2);
+      return;
+    }
+    // sample judgment for this flag
+    const r = jevMockJudge(f.title + " " + f.type);
+    h = `<div class="detail-head"><h3 style="font-weight:800">🧠 Jev判定サンプル：${f.title}</h3>
+      <div style="font-size:12px;color:#64748b">入力テキスト → POST /v1/systemone → 型付き判定（デモ：ルール一致）</div></div>
+    <div class="card"><h4>入力（state）</h4><div style="font-size:12.5px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;font-family:ui-monospace,monospace">${JSON.stringify({state:{flag_id:f.id, type:f.type, text:f.title, property:f.property}, questions:["category","urgency","consent_owner"]}, null, 2)}</div></div>
+    <div class="card"><h4>判定結果（モック）</h4>
+      <table class="table table-sm j-table"><thead><tr><th>質問</th><th>結果</th></tr></thead><tbody>
+      ${r.questions.map(q=>`<tr><td>${q.label}</td><td><b>${q.answer}</b></td></tr>`).join("")}
+      </tbody></table>
+      <div style="font-size:13px;margin-top:8px">confidence: <b>${r.confidence}</b> ${r.confidence>=jevRules.confidence_threshold?`<span class="badge bg-success">しきい値(${jevRules.confidence_threshold})以上 → 自動提案へ</span>`:`<span class="badge bg-danger">しきい値未満 → System2 / 人間へエスカレーション</span>`}</div>
+      ${r.vendor?`<div style="font-size:13px;margin-top:8px">→ 提案業者：<b>${r.vendor.name}</b>（${r.vendor.trade}｜${r.vendor.area}）</div>`:`<div style="font-size:13px;margin-top:8px;color:#c2255c">→ 一致する業者ルールなし。人間が選定してください。</div>`}
+    </div>
+    <div class="card"><h4>注意</h4><div style="font-size:12.5px;color:#64748b">※ この画面の判定はローカルルールによるデモです。実LLM（Jev / lev）は未接続。本番では環境変数 SOM_BASE_URL / SOM_MODEL_NAME / SOM_CONFIDENCE_THRESHOLD を介してローカル lev ⇔ クラウド Jev を切替します。</div></div>`;
+    el.innerHTML = h; return;
+  }
+
+  el.innerHTML = h;
+}
+
+/* ---------- jev actions ---------- */
+function applyJev(){
+  try{ jevRules = JSON.parse(document.getElementById("jevEditor").value); alert("ルールを適用しました"); }
+  catch(e){ alert("JSONの形式が不正です: "+e.message); }
+}
+function resetJev(){
+  jevRules.version = jevRules.version; // keep
+  location.reload();
+}
+function runJevSample(){
+  const text = document.getElementById("jevInput").value || "水漏れの緊急対応をお願いします";
+  const r = jevMockJudge(text);
+  document.getElementById("jevOut").innerHTML = `
+    <div style="font-size:12.5px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px">
+      <div style="font-family:ui-monospace,monospace">入力: "${text}"</div>
+      <table class="table table-sm j-table" style="margin-top:8px"><tbody>
+      ${r.questions.map(q=>`<tr><td style="width:55%">${q.label}</td><td><b>${q.answer}</b></td></tr>`).join("")}
+      </tbody></table>
+      <div style="margin-top:6px">confidence: <b>${r.confidence}</b> ${r.confidence>=jevRules.confidence_threshold?`<span class="badge bg-success">しきい値以上</span>`:`<span class="badge bg-danger">System2へエスカレーション</span>`}</div>
+      ${r.vendor?`<div style="margin-top:6px">→ 提案業者：<b>${r.vendor.name}</b></div>`:`<div style="margin-top:6px;color:#c2255c">→ 一致ルールなし</div>`}
+    </div>`;
+}
+
+/* ---- SOM 実API呼出し（Jev / lev 両対応） ---- */
+const somCfg = {baseUrl:"http://127.0.0.1:8009", apiKey:"local-dev-key", modelName:"lev-latest", threshold:0.85};
+function applySomCfg(){
+  somCfg.baseUrl = document.getElementById("cfgUrl").value.trim();
+  somCfg.modelName = document.getElementById("cfgModel").value.trim();
+  somCfg.threshold = parseFloat(document.getElementById("cfgTh").value) || 0.85;
+  jevRules.confidence_threshold = somCfg.threshold;
+  alert("SOM接続設定を保存しました（"+somCfg.baseUrl+" / "+somCfg.modelName+" / しきい値 "+somCfg.threshold+")");
+}
+async function callSOMReal(){
+  const text = document.getElementById("jevInput").value || "水漏れの緊急対応をお願いします";
+  const out = document.getElementById("jevOut");
+  out.innerHTML = `<div style="font-size:12.5px;color:#64748b">⏳ POST ${somCfg.baseUrl}/v1/systemone（model: ${somCfg.modelName}）を呼び出し中…</div>`;
+  try{
+    const res = await fetch(somCfg.baseUrl.replace(/\/$/,"")+"/v1/systemone",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+somCfg.apiKey},
+      body: JSON.stringify({state:{text:text}, questions:["category","urgency","consent_owner"]})
+    });
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    const j = await res.json();
+    const conf = (typeof j.confidence==="number") ? j.confidence : null;
+    out.innerHTML = `<div style="font-size:12.5px;background:#ebfbee;border:1px solid #b2f2bb;border-radius:8px;padding:10px">
+      ✅ 実API応答を受信（レイテンシ・confidence は構造化ログへ出力）
+      <pre style="white-space:pre-wrap;font-size:11px;margin:8px 0 0">${JSON.stringify(j,null,2)}</pre>
+      ${conf!==null?`<div style="margin-top:6px">confidence: <b>${conf}</b> ${conf>=somCfg.threshold?`<span class="badge bg-success">しきい値以上 → 提案へ</span>`:`<span class="badge bg-danger">しきい値未満 → System2 / 人間へエスカレーション</span>`}</div>`:""}
+    </div>`;
+  }catch(e){
+    out.innerHTML = `<div style="font-size:12.5px;background:#fff0f6;border:1px solid #fcc2d7;border-radius:8px;padding:10px;margin-bottom:10px">
+      ⚠️ 実API呼出しに失敗しました（${e.message}）。<br>
+      考えられる原因：ローカル lev サーバー未起動 / CORS未設定 / ネットワーク到達不可。<br>
+      → ルールベースのデモ判定に<b>フォールバック</b>します（Jev要綱 §2.2 の確信度しきい値・エスカレーション設計に準拠）。
+    </div>`;
+    runJevSample();
+  }
+}
+
+/* ---------- nav ---------- */
+function go(id){ state.screen=id; state.selected=null; renderNav(); renderList(); renderDetail(); }
+function select(kind,id){ state.selected=id; renderList(); renderDetail(); document.querySelector(".col-detail").scrollTop=0; }
+
+initFromUrl();
+renderNav(); renderList(); renderDetail();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
