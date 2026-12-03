@@ -560,6 +560,7 @@ function renderFilterBar(kind){
        (kind==="vendor" ? `<option value="rating" ${state.sort==="rating"?"selected":""}>評価順</option>
                           <option value="name" ${state.sort==="name"?"selected":""}>名称順</option>`:"")+
        (kind==="tenant" ? `<option value="name" ${state.sort==="name"?"selected":""}>名称順</option>`:"")+
+       (kind==="owner" ? `<option value="name" ${state.sort==="name"?selected:""}>名称順</option>`:"")+
        `</select>`;
   if(kind==="flag"||kind==="myflag"){
     h += `<select onchange="state.filterType=this.value;renderList()">
