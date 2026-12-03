@@ -312,6 +312,7 @@ const screens = [
   {id:"props", icon:"🏢", title:"案件登録（物件）", list:"prop"},
   {id:"tenants", icon:"👤", title:"賃借人登録", list:"tenant"},
   {id:"vendors", icon:"🔧", title:"業者登録", list:"vendor"},
+  {id:"owners", icon:"👑", title:"オーナー情報入力", list:"owner"},
   {id:"jev", icon:"🧠", title:"Jev判定ルール", list:"jev"},
 ];
 
@@ -507,7 +508,7 @@ function countUnread(f){ return f.filter(x=>["RECEIVED","PENDING_SALES"].include
 /* ---------- NAV ---------- */
 function renderNav(){
   const nav = document.getElementById("nav");
-  const groups = [["全体","dashboard","cases","flags","line"],["マイワーク","myflags"],["マスタ登録","props","tenants","vendors"],["システム","settings","jev"]];
+  const groups = [["全体","dashboard","cases","flags","line"],["マイワーク","myflags"],["マスタ登録","props","tenants","vendors","owners"],["システム","settings","jev"]];
   nav.innerHTML = groups.map((g,i)=>
     `<div class="nav-sec">${t("grp_"+g[0])}</div>` + g.slice(1).map(id=>{
       const s = screens.find(x=>x.id===id);
@@ -661,6 +662,13 @@ function renderList(){
       <div class="row-sub">${v.trade}｜${v.area}｜★${v.rating}</div>
       <div class="row-tags"><span class="chip">🏠 担当コンド：${v.condo}</span></div></div>`);
     return;
+  if(kind==="owner"){
+    const arr = applyFilter(owners);
+    cards(arr, o=>`<div class="row-card ${state.selected===o.id?"active":""}" onclick="select('owner','${o.id}')">
+      <div class="row-title">${o.name}</div>
+      <div class="row-sub">${o.type}｜${o.country}｜${o.payment}</div>
+      <div class="row-tags"><span class="chip">担当物件：${o.props.join("，")}</span><span class="chip">連絡先：${o.contact}</span></div></div>`);
+    return;
   }
   if(kind==="jev"){
     document.getElementById("listCount").textContent = "判定サンプル";
@@ -743,7 +751,7 @@ function renderDetail(){
       <div style="font-size:12px;color:#94a3b8">properties テーブル｜登録・編集は案件登録画面</div>
       <div style="margin-top:8px">${badge(p.status)} <span class="chip">${p.contractType}</span></div></div>
     <div class="card"><h4>スキーマ（賃貸ステータス・契約区分）</h4>${schemaTable([
-      ["id",p.id],["name",p.name],["owner_id",`${p.owner}（${ow?.name}）`],["rooms",p.rooms+"室"],["address",p.addr],["area",p.area],
+      ["id",p.id],["name",p.name],["owner_id",`<span class="owner-link" data-owner="${p.owner}" style="cursor:pointer;color:var(--brand);text-decoration:underline">${p.owner}（${ow?.name}）</span>`],["rooms",p.rooms+"室"],["address",p.addr],["area",p.area],
       ["rental_status",p.status],["rent_sum",p.rentSum],["contract_type",p.contractType],["note",p.note]
     ])}</div>
     <div class="card"><h4>入居中の賃借人（tenancies 経由）</h4>
@@ -787,6 +795,22 @@ function renderDetail(){
     <div class="card"><h4>Jev自動振分ルール上の位置づけ</h4>
       <div style="font-size:13px;line-height:1.9">得意分野 <b>${v.trade}</b> ＋ エリア <b>${v.area}</b> ＋ 担当コンド <b>${v.condo}</b> の条件が Jev判定ルール（JSON）と一致した場合、この業者へ振分候補が提示されます。最終確定は人間の承認後に Workflow が送信します。</div></div>
     <div class="card"><h4>この業者の手配履歴</h4>${dispatchTable(flags.find(f=>f.vendor===v.id)?.id||"")}</div>`;
+    el.innerHTML = h; return;
+  }
+
+  /* ---- owner ---- */
+  if(kind==="owner"){
+    const o = owners.find(x=>x.id===id);
+    if(!o){ el.innerHTML=`<div class="detail-head">${t("selectPrompt")}</div>`; return; }
+    const oprops = o.props.map(pid=>{const p=properties.find(x=>x.id===pid);return p?`${p.short}（${pid}）`:`(${pid})`;}).join("，");
+    h = `<div class="detail-head"><h3 style="font-weight:800">👑 ${o.name}</h3><div style="font-size:12px;color:#94a3b8">オーナー情報｜物件にオーナーIDを紐付けて管理します</div></div>
+    <div class="card"><h4>スキーマ</h4>${schemaTable([
+      ["id",o.id],["name",o.name],["type",o.type],["country",o.country],["contact",o.contact],["phone",o.phone],["line",o.line],
+      ["payment",o.payment],["props",opros||"なし"],["wht",String(o.wht)],["note",o.note]
+    ])}</div>
+    <div class="card"><h4>紐付け物件一覧</h4>
+      ${opros?`<ul style="font-size:12.5px;margin-top:6px">${opros.split("，").map(x=>`<li>${x}</li>`).join("")}</ul>`:'<div style="font-size:12px;color:#94a3b8">紐付け物件なし</div>'}
+    </div>`;
     el.innerHTML = h; return;
   }
 
@@ -896,6 +920,11 @@ function renderDetail(){
   }
 
   el.innerHTML = h;
+
+    // オーナーIDリンクからオーナー詳細へ遷移
+    document.querySelectorAll(".owner-link").forEach(a=>{
+      a.onclick=()=>select("owner", a.dataset.owner);
+    });
 }
 
 /* ---------- jev actions ---------- */
