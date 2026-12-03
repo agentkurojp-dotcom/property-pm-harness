@@ -342,6 +342,51 @@ const LBL = {
   src_メール:{ja:"メール",th:"อีเมล",en:"Email"},
   src_システム:{ja:"システム",th:"ระบบ",en:"System"},
 };
+
+const SCHEMA = {
+  id:{ja:"ID",th:"รหัส",en:"ID"},
+  name:{ja:"名称",th:"ชื่อ",en:"Name"},
+  role:{ja:"役割",th:"บทบาท",en:"Role"},
+  area:{ja:"エリア",th:"พื้นที่",en:"Area"},
+  lang:{ja:"言語",th:"ภาษา",en:"Language"},
+  email:{ja:"メール",th:"อีเมล",en:"Email"},
+  active:{ja:"有効",th:"ใช้งานอยู่",en:"Active"},
+  owner_id:{ja:"オーナーID",th:"รหัสเจ้าของ",en:"Owner ID"},
+  rooms:{ja:"部屋数",th:"จำนวนห้อง",en:"Rooms"},
+  address:{ja:"住所",th:"ที่อยู่",en:"Address"},
+  rental_status:{ja:"賃貸ステータス",th:"สถานะการเช่า",en:"Rental Status"},
+  rent_sum:{ja:"賃料合計",th:"ค่าเช่ารวม",en:"Rent Sum"},
+  contract_type:{ja:"契約区分",th:"ประเภทสัญญา",en:"Contract Type"},
+  note:{ja:"備考",th:"หมายเหตุ",en:"Note"},
+  type:{ja:"区分",th:"ประเภท",en:"Type"},
+  corp:{ja:"法人",th:"บริษัท",en:"Corporation"},
+  nation:{ja:"国籍",th:"สัญชาติ",en:"Nationality"},
+  line:{ja:"LINE",th:"LINE",en:"LINE"},
+  phone:{ja:"電話",th:"โทรศัพท์",en:"Phone"},
+  move_status:{ja:"入居ステータス",th:"สถานะการเข้าอยู่",en:"Move Status"},
+  next_move:{ja:"次回移動",th:"การย้ายครั้งถัดไป",en:"Next Move"},
+  trade:{ja:"得意分野",th:"ความเชี่ยวชาญ",en:"Trade"},
+  assigned_condo:{ja:"担当コンド",th:"คอนโดที่รับผิดชอบ",en:"Assigned Condo"},
+  rating:{ja:"評価",th:"การให้คะแนน",en:"Rating"},
+  flag_id:{ja:"フラグID",th:"รหัสธง",en:"Flag ID"},
+  property:{ja:"物件",th:"ทรัพย์สิน",en:"Property"},
+  tenant:{ja:"賃借人",th:"ผู้เช่า",en:"Tenant"},
+  vendor:{ja:"業者",th:"ผู้ขาย",en:"Vendor"},
+  assignee:{ja:"担当者",th:"ผู้รับผิดชอบ",en:"Assignee"},
+  timestamp:{ja:"タイムスタンプ",th:"เวลา",en:"Timestamp"},
+  ticket_status:{ja:"チケットステータス",th:"สถานะตั๋ว",en:"Ticket Status"},
+  amount:{ja:"金額",th:"จำนวนเงิน",en:"Amount"},
+  expected:{ja:"想定",th:"จำนวนที่คาดหวัง",en:"Expected"},
+  payer_name:{ja:"支払者名",th:"ชื่อผู้จ่ายเงิน",en:"Payer Name"},
+  method:{ja:"方法",th:"วิธีการ",en:"Method"},
+  ref_code:{ja:"参照コード",th:"รหัสอ้างอิง",en:"Ref Code"},
+  match_target:{ja:"照合対象",th:"เป้าหมายการจับคู่",en:"Match Target"},
+  slip_verify:{ja:"スリップ確認",th:"การยืนยันสลิป",en:"Slip Verify"},
+  SOM_BASE_URL:{ja:"SOMベースURL",th:"URL หลักของ SOM",en:"SOM Base URL"},
+  SOM_MODEL_NAME:{ja:"モデル名",th:"ชื่อโมデル",en:"Model Name"},
+  SOM_CONFIDENCE_THRESHOLD:{ja:"信頼度閾値",th:"เกณฑ์ความเชื่อมั่น",en:"Confidence Threshold"},
+};
+
 function t(k){ const e=LBL[k]; return e ? (e[lang]||e.ja) : k; }
 /* ---- ステータス多言語（ENコード → 表示言語）---- */
 const STATUS_LABELS = {
@@ -628,7 +673,7 @@ function renderList(){
 
 /* ---------- DETAIL RENDER ---------- */
 function schemaTable(rows){
-  return `<table class="table schema-table" style="margin:0">${rows.map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>`;
+  return `<table class="table schema-table" style="margin:0">${rows.map(([k,v])=>{const s=SCHEMA[k];const label=s?(s[lang]||s.ja):k;return `<tr><td>${label}</td><td>${v}</td></tr>`;}).join("")}</table>`;
 }
 function dispatchTable(fid){
   const rows = dispatches.filter(d=>d.flag===fid);
@@ -682,7 +727,7 @@ function renderDetail(){
     if(!u){ el.innerHTML=`<div class="detail-head">${t("selectPrompt")}</div>`; return; }
     h = `<div class="detail-head"><h3 style="font-weight:800">👤 ${u.name}</h3><div style="font-size:12px;color:#94a3b8">users テーブル</div></div>
     <div class="card"><h4>スキーマ</h4>${schemaTable([
-      ["ID<br><small>รหัส / ID</small>",u.id],["名称<br><small>ชื่อ / Name</small>",u.name],["役割<br><small>บทบาท / Role</small>",u.role],["エリア<br><small>พื้นที่ / Area</small>",u.area],["言語<br><small>ภาษา / Language</small>",u.lang],["メール<br><small>อีเมล / Email</small>",u.email],["有効<br><small>ใช้งานอยู่ / Active</small>",String(u.active)]
+      ["id",u.id],["name",u.name],["role",u.role],["area",u.area],["lang",u.lang],["email",u.email],["active",String(u.active)]
     ])}</div>
     <div class="card"><h4>権限（権限管理：管理者/担当営業）</h4>
       <div style="font-size:13px;line-height:1.9">${u.role==="管理者"?"全物件・全データ閲覧／承認権限／設定変更":"担当物件のみ閲覧／承認権限（オーナー送信はWorkflow経由）"}</div></div>`;
@@ -698,8 +743,8 @@ function renderDetail(){
       <div style="font-size:12px;color:#94a3b8">properties テーブル｜登録・編集は案件登録画面</div>
       <div style="margin-top:8px">${badge(p.status)} <span class="chip">${p.contractType}</span></div></div>
     <div class="card"><h4>スキーマ（賃貸ステータス・契約区分）</h4>${schemaTable([
-      ["ID<br><small>รหัส / ID</small>",p.id],["名称<br><small>ชื่อ / Name</small>",p.name],["オーナーID<br><small>รหัสเจ้าของ / Owner ID</small>",`${p.owner}（${ow?.name}）`],["部屋数<br><small>จำนวนห้อง / Rooms</small>",p.rooms+"室"],["住所<br><small>ที่อยู่ / Address</small>",p.addr],["エリア<br><small>พื้นที่ / Area</small>",p.area],
-      ["賃貸ステータス<br><small>สถานะการเช่า / Rental Status</small>",p.status],["賃料合計<br><small>ค่าเช่ารวม / Rent Sum</small>",p.rentSum],["契約区分<br><small>ประเภทสัญญา / Contract Type</small>",p.contractType],["備考<br><small>หมายเหตุ / Note</small>",p.note]
+      ["id",p.id],["name",p.name],["owner_id",`${p.owner}（${ow?.name}）`],["rooms",p.rooms+"室"],["address",p.addr],["area",p.area],
+      ["rental_status",p.status],["rent_sum",p.rentSum],["contract_type",p.contractType],["note",p.note]
     ])}</div>
     <div class="card"><h4>入居中の賃借人（tenancies 経由）</h4>
       ${tenancies.filter(t=>t.property===p.id).map(t=>{const tn=tenants.find(x=>x.id===t.tenant);return `<div style="font-size:13px;padding:6px 0;border-bottom:1px dashed #eef2f7"><b>${tn?.name}</b>（${t.room}）｜¥${t.rent}｜${t.status}<br><span style="font-size:11px;color:#64748b">${t.billSplit}</span></div>`;}).join("")||'<div style="font-size:12px;color:#94a3b8">なし</div>'}
@@ -717,8 +762,8 @@ function renderDetail(){
     h = `<div class="detail-head"><h3 style="font-weight:800">👤 ${t.name}</h3>
       <div style="font-size:12px;color:#94a3b8">tenants テーブル｜賃借人は引っ越しても「引き続き世話をする」対象として独立したレコードを維持します</div></div>
     <div class="card"><h4>スキーマ</h4>${schemaTable([
-      ["ID<br><small>รหัส / ID</small>",t.id],["名称<br><small>ชื่อ / Name</small>",t.name],["区分<br><small>ประเภท / Type</small>",t.type],["法人<br><small>บริษัท / Corporation</small>",t.corp],["国籍<br><small>สัญชาติ / Nationality</small>",t.nation],["言語<br><small>ภาษา / Language</small>",t.lang],["LINE<br><small>LINE / LINE</small>",t.line],["電話<br><small>โทรศัพท์ / Phone</small>",t.phone],
-      ["入居ステータス<br><small>สถานะการเข้าอยู่ / Move Status</small>",t.moveStatus],["次回移動<br><small>การย้ายครั้งถัดไป / Next Move</small>",t.nextMove],["備考<br><small>หมายเหตุ / Note</small>",t.note]
+      ["id",t.id],["name",t.name],["type",t.type],["corp",t.corp],["nation",t.nation],["lang",t.lang],["line",t.line],["phone",t.phone],
+      ["move_status",t.moveStatus],["next_move",t.nextMove],["note",t.note]
     ])}</div>
     <div class="card"><h4>入居履歴（tenancies：物件との紐付け）</h4>
       ${tenancies.filter(x=>x.tenant===t.id).map(x=>{const p=properties.find(y=>y.id===x.property);return `<div style="font-size:13px;padding:8px 0;border-bottom:1px dashed #eef2f7"><b>${p?.short} ${x.room}</b>｜${badge(x.status)}<br>
@@ -737,7 +782,7 @@ function renderDetail(){
     if(!v){ el.innerHTML=`<div class="detail-head">${t("selectPrompt")}</div>`; return; }
     h = `<div class="detail-head"><h3 style="font-weight:800">🔧 ${v.name}</h3><div style="font-size:12px;color:#94a3b8">vendors テーブル</div></div>
     <div class="card"><h4>スキーマ（エリア×コンド割当）</h4>${schemaTable([
-      ["ID<br><small>รหัส / ID</small>",v.id],["名称<br><small>ชื่อ / Name</small>",v.name],["得意分野<br><small>ความเชี่ยวชาญ / Trade</small>",v.trade],["エリア<br><small>พื้นที่ / Area</small>",v.area],["担当コンド<br><small>คอนโดที่รับผิดชอบ / Assigned Condo</small>",v.condo],["電話<br><small>โทรศัพท์ / Phone</small>",v.phone],["評価<br><small>การให้คะแนน / Rating</small>","★"+v.rating],["備考<br><small>หมายเหตุ / Note</small>",v.note]
+      ["id",v.id],["name",v.name],["trade",v.trade],["area",v.area],["assigned_condo",v.condo],["phone",v.phone],["rating","★"+v.rating],["note",v.note]
     ])}</div>
     <div class="card"><h4>Jev自動振分ルール上の位置づけ</h4>
       <div style="font-size:13px;line-height:1.9">得意分野 <b>${v.trade}</b> ＋ エリア <b>${v.area}</b> ＋ 担当コンド <b>${v.condo}</b> の条件が Jev判定ルール（JSON）と一致した場合、この業者へ振分候補が提示されます。最終確定は人間の承認後に Workflow が送信します。</div></div>
@@ -756,9 +801,9 @@ function renderDetail(){
     h = `<div class="detail-head"><h3 style="font-weight:800">${flagChip(f.type)} ${f.title}</h3>
       <small style="font-size:11px">${badge(f.status)} ${t("priority_label")}:${priorityLabel(f.priority)} ${t("source_label")}:${t("src_"+f.src)}</small></div></div>
     <div class="card"><h4>基本情報</h4>${schemaTable([
-      ["フラグID<br><small>รหัสธง / Flag ID</small>",f.id],["区分<br><small>ประเภท / Type</small>",f.type],["物件<br><small>ทรัพย์สิน / Property</small>",`${f.property}（${p?.short} ${f.room||""}）`],
-      ["賃借人<br><small>ผู้เช่า / Tenant</small>",tn?tn.name:"-"],["業者<br><small>ผู้ขาย / Vendor</small>",vd?vd.name:"-"],["担当者<br><small>ผู้รับผิดชอบ / Assignee</small>",as?as.name:"-"],
-      ["タイムスタンプ<br><small>เวลา / Timestamp</small>",f.ts],["チケットステータス<br><small>สถานะตั๋ว / Ticket Status</small>",f.status],["備考<br><small>หมายเหตุ / Note</small>",f.note]
+      ["flag_id",f.id],["type",f.type],["property",`${f.property}（${p?.short} ${f.room||""}）`],
+      ["tenant",tn?tn.name:"-"],["vendor",vd?vd.name:"-"],["assignee",as?as.name:"-"],
+      ["timestamp",f.ts],["ticket_status",f.status],["note",f.note]
     ])}</div>
     <div class="card"><h4>業者手配状況（vendor_dispatches：Ticketと独立管理）</h4>${dispatchTable(f.id)}</div>
     <div class="card"><h4>対応タイムライン</h4>
@@ -782,9 +827,9 @@ function renderDetail(){
       <div style="margin-top:8px"><span class="chip">状態：${sp.status}</span> <span class="chip">${sp.slipVerify}</span></div></div>
     <div class="card"><h4>OCR抽出結果（EasySlip / SlipOK ＋ マルチモーダルLLM）</h4>
       ${schemaTable([
-        ["金額<br><small>จำนวนเงิน / Amount</small>", sp.paid],["想定<br><small>จำนวนที่คาดหวัง / Expected</small>", sp.expect],["支払者名<br><small>ชื่อผู้จ่ายเงิน / Payer Name</small>", sp.payer],["方法<br><small>วิธีการ / Method</small>", sp.method],["参照コード<br><small>รหัสอ้างอิง / Ref Code</small>", sp.ref],
-        ["照合対象<br><small>เป้าหมายการจับคู่ / Match Target</small>", `${tn?.name||"-"}（${sp.room}）`],
-        ["スリップ確認<br><small>การยืนยันสลิป / Slip Verify</small>", sp.slipVerify]
+        ["amount", sp.paid],["expected", sp.expect],["payer_name", sp.payer],["method", sp.method],["ref_code", sp.ref],
+        ["match_target", `${tn?.name||"-"}（${sp.room}）`],
+        ["slip_verify", sp.slipVerify]
       ])}
       <div style="font-size:12px;margin-top:10px;padding:10px;background:#fff9db;border:1px solid #ffe69c;border-radius:8px">🤖 <b>AI判定：</b>${sp.ai}</div>
     </div>
@@ -821,9 +866,9 @@ function renderDetail(){
           <div id="jevOut" style="margin-top:12px"></div></div>
         <div class="card"><h4>SOM接続設定（環境変数 SOM_BASE_URL / SOM_API_KEY / SOM_MODEL_NAME / SOM_CONFIDENCE_THRESHOLD 相当）</h4>
           ${schemaTable([
-            ["SOMベースURL<br><small>URL หลักของ SOM / SOM Base URL</small>", `<input id="cfgUrl" value="${somCfg.baseUrl}" style="width:100%;font-size:12px;padding:4px;border:1px solid #cbd5e1;border-radius:6px">`],
-            ["モデル名<br><small>ชื่อโมデル / Model Name</small>", `<input id="cfgModel" value="${somCfg.modelName}" style="width:100%;font-size:12px;padding:4px;border:1px solid #cbd5e1;border-radius:6px">`],
-            ["信頼度閾値<br><small>เกณฑ์ความเชื่อมั่น / Confidence Threshold</small>", `<input id="cfgTh" type="number" step="0.01" value="${somCfg.threshold}" style="width:90px;font-size:12px;padding:4px;border:1px solid #cbd5e1;border-radius:6px">`]
+            ["SOM_BASE_URL", `<input id="cfgUrl" value="${somCfg.baseUrl}" style="width:100%;font-size:12px;padding:4px;border:1px solid #cbd5e1;border-radius:6px">`],
+            ["SOM_MODEL_NAME", `<input id="cfgModel" value="${somCfg.modelName}" style="width:100%;font-size:12px;padding:4px;border:1px solid #cbd5e1;border-radius:6px">`],
+            ["SOM_CONFIDENCE_THRESHOLD", `<input id="cfgTh" type="number" step="0.01" value="${somCfg.threshold}" style="width:90px;font-size:12px;padding:4px;border:1px solid #cbd5e1;border-radius:6px">`]
           ])}
           <div style="margin-top:10px;display:flex;gap:8px">
             <button class="btn btn-primary btn-sm" onclick="applySomCfg()">設定を保存</button>
