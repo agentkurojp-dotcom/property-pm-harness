@@ -752,7 +752,7 @@ function renderDetail(){
       <div style="font-size:12px;color:#94a3b8">properties テーブル｜登録・編集は案件登録画面</div>
       <div style="margin-top:8px">${badge(p.status)} <span class="chip">${p.contractType}</span></div></div>
     <div class="card"><h4>スキーマ（賃貸ステータス・契約区分）</h4>${schemaTable([
-      ["id",p.id],["name",p.name],["owner_id",`<span class="owner-link" data-owner="${p.owner}" style="cursor:pointer;color:var(--brand);text-decoration:underline">${p.owner}（${ow?.name}）</span>`],["rooms",p.rooms+"室"],["address",p.addr],["area",p.area],
+      ["id",p.id],["name",p.name],["owner_id",`<span class="owner-link" data-owner="${p.owner}" style="cursor:pointer;color:var(--brand);text-decoration:underline">${p.owner}（${ow?.name}）</span><div style="font-size:11px;color:#94a3b8;margin-top:2px">🔍 オーナー検索・変更：<span id="ownerSearchBtn_${p.id}" style="cursor:pointer;color:var(--brand);text-decoration:underline">名前／住所で絞り込み</span></div><div id="ownerSearchPanel_${p.id}" style="display:none;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc"><input id="ownerSearchInput_${p.id}" placeholder="オーナー名・連絡先・担当物件住所で検索" style="width:100%;padding:6px;font-size:12px;border:1px solid #cbd5e1;border-radius:6px"><div id="ownerSearchResults_${p.id}" style="margin-top:8px;font-size:12.5px"></div></div>`],["rooms",p.rooms+"室"],["address",p.addr],["area",p.area],
       ["rental_status",p.status],["rent_sum",p.rentSum],["contract_type",p.contractType],["note",p.note]
     ])}</div>
     <div class="card"><h4>入居中の賃借人（tenancies 経由）</h4>
@@ -926,6 +926,47 @@ function renderDetail(){
     document.querySelectorAll(".owner-link").forEach(a=>{
       a.onclick=()=>select("owner", a.dataset.owner);
     });
+
+    // オーナー検索パネルのハンドラ（プロパティ詳細用）
+    document.querySelectorAll('[id^="ownerSearchBtn_"]').forEach(btn=>{
+      const pid = btn.id.replace("ownerSearchBtn_","");
+      const panel = document.getElementById("ownerSearchPanel_"+pid);
+      const input = document.getElementById("ownerSearchInput_"+pid);
+      const results = document.getElementById("ownerSearchResults_"+pid);
+      let open = false;
+      btn.onclick=()=>{
+        open = !open;
+        panel.style.display = open ? "block" : "none";
+        if(open){ input.focus(); input.value=""; results.innerHTML=""; }
+      };
+      input.oninput=()=>{
+        const q = input.value.toLowerCase();
+        const matched = owners.filter(o=>{
+          const propAddrs = o.props.map(pid=>{
+            const p=properties.find(x=>x.id===pid);
+            return p?p.addr:"";
+          }).join(" ");
+          const hay = (o.name+" "+o.contact+" "+o.phone+" "+propAddrs).toLowerCase();
+          return q==="" || hay.includes(q);
+        }).slice(0,10);
+        results.innerHTML = matched.map(o=>{
+          const propAddrs = o.props.map(pid=>{
+            const p=properties.find(x=>x.id===pid);
+            return p?`${p.short}（${p.addr}）`:`(${pid})`;
+          }).join("，");
+          return `<div style="padding:6px;border-bottom:1px dashed #eef2f7;cursor:pointer" onclick="setPropertyOwner('${pid}','${o.id}')"><b>${o.name}</b>（${o.contact}｜${o.phone}）<br><span style="font-size:11px;color:#64748b">担当物件：${propAddrs}</span></div>`;
+        }).join("") || '<div style="font-size:12px;color:#94a3b8">該当なし</div>';
+      };
+    });
+}
+
+function setPropertyOwner(pid, oid){
+  const p = properties.find(x=>x.id===pid);
+  if(!p) return;
+  p.owner = oid;
+  const ow = owners.find(o=>o.id===oid);
+  alert(`物件「${p.short}」のオーナーを「${ow?.name}」に設定しました`);
+  renderDetail();
 }
 
 /* ---------- jev actions ---------- */
