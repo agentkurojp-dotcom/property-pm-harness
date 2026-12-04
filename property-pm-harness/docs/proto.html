@@ -560,7 +560,7 @@ function renderFilterBar(kind){
        (kind==="vendor" ? `<option value="rating" ${state.sort==="rating"?"selected":""}>評価順</option>
                           <option value="name" ${state.sort==="name"?"selected":""}>名称順</option>`:"")+
        (kind==="tenant" ? `<option value="name" ${state.sort==="name"?"selected":""}>名称順</option>`:"")+
-       (kind==="owner" ? `<option value="name" ${state.sort==="name"?selected:""}>名称順</option>`:"")+
+       (kind==="owner" ? `<option value="name" ${state.sort==="name"?"selected":""}>名称順</option>`:"")+
        `</select>`;
   if(kind==="flag"||kind==="myflag"){
     h += `<select onchange="state.filterType=this.value;renderList()">
@@ -687,8 +687,7 @@ function schemaTable(rows){
 function dispatchTable(fid){
   const rows = dispatches.filter(d=>d.flag===fid);
   if(!rows.length) return `<div style="font-size:12px;color:#94a3b8">手配レコードなし</div>`;
-  return `<table class="table table-sm j-table"><thead><tr><th>業者</th><th>状態</th><th>見積/メモ</th><th>日時</th></tr></thead><tbody>${
-    rows.map(d=>{const v=vendors.find(x=>x.id===d.vendor);return `<tr><td>${v?.name||d.vendor}</td><td>${badge(d.status)}</td><td>${d.quote}</td><td style="font-size:11px">${d.ts}</td></tr>`;}).join("")}</tbody></table>`;
+  return `<table class="table table-sm j-table"><thead><tr><th>業者</th><th>状態</th><th>見積/メモ</th><th>日時</th></tr></thead><tbody>${rows.map(d=>{const v=vendors.find(x=>x.id===d.vendor);return `<tr><td>${v?.name||d.vendor}</td><td>${badge(d.status)}</td><td>${d.quote}</td><td style="font-size:11px">${d.ts}</td></tr>`;}).join("")}</tbody></table>`;
 }
 
 function renderDetail(){
@@ -807,10 +806,10 @@ function renderDetail(){
     h = `<div class="detail-head"><h3 style="font-weight:800">👑 ${o.name}</h3><div style="font-size:12px;color:#94a3b8">オーナー情報｜物件にオーナーIDを紐付けて管理します</div></div>
     <div class="card"><h4>スキーマ</h4>${schemaTable([
       ["id",o.id],["name",o.name],["type",o.type],["country",o.country],["contact",o.contact],["phone",o.phone],["line",o.line],
-      ["payment",o.payment],["props",opros||"なし"],["wht",String(o.wht)],["note",o.note]
+      ["payment",o.payment],["props",oprops||"なし"],["wht",String(o.wht)],["note",o.note]
     ])}</div>
     <div class="card"><h4>紐付け物件一覧</h4>
-      ${opros?`<ul style="font-size:12.5px;margin-top:6px">${opros.split("，").map(x=>`<li>${x}</li>`).join("")}</ul>`:'<div style="font-size:12px;color:#94a3b8">紐付け物件なし</div>'}
+      ${oprops?`<ul style="font-size:12.5px;margin-top:6px">${oprops.split("，").map(x=>`<li>${x}</li>`).join("")}</ul>`:'<div style="font-size:12px;color:#94a3b8">紐付け物件なし</div>'}
     </div>`;
     el.innerHTML = h; return;
   }
@@ -921,8 +920,9 @@ function renderDetail(){
   }
 
   el.innerHTML = h;
+}
 
-    // オーナーIDリンクからオーナー詳細へ遷移
+// オーナーIDリンクからオーナー詳細へ遷移
     document.querySelectorAll(".owner-link").forEach(a=>{
       a.onclick=()=>select("owner", a.dataset.owner);
     });
