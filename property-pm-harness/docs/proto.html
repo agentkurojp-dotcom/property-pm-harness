@@ -650,6 +650,32 @@ function renderList(){
   }
   if(kind==="tenant"){
     const arr = applyFilter(tenants);
+    let h = `<div class="card" style="margin-bottom:16px">
+      <h4>新規賃借人登録（物件借主情報）</h4>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><label style="font-size:11px;color:#64748b">氏名</label><input id="regTenantName" type="text" style="width:100%;padding:6px;font-size:12px;border:1px solid #cbd5e1;border-radius:6px" placeholder="例：田中 美咲"></div>
+        <div><label style="font-size:11px;color:#64748b">種別</label><select id="regTenantType" style="width:100%;padding:6px;font-size:12px;border:1px solid #cbd5e1;border-radius:6px"><option value="個人">個人</option><option value="法人">法人</option></select></div>
+        <div><label style="font-size:11px;color:#64748b">法人名</label><input id="regTenantCorp" type="text" style="width:100%;padding:6px;font-size:12px;border:1px solid #cbd5e1;border-radius:6px" placeholder="個人の場合は空欄"></div>
+        <div><label style="font-size:11px;color:#64748b">国籍</label><select id="regTenantNation" style="width:100%;padding:6px;font-size:12px;border:1px solid #cbd5e1;border-radius:6px"><option value="日本">日本</option><option value="タイ">タイ</option><option value="オーストラリア">オーストラリア</option><option value="その他">その他</option></select></div>
+        <div><label style="font-size:11px;color:#64748b">言語</label><input id="regTenantLang" type="text" style="width:100%;padding:6px;font-size:12px;border:1px solid #cbd5e1;border-radius:6px" placeholder="日本語"></div>
+        <div><label style="font-size:11px;color:#64748b">LINE</label><input id="regTenantLine" type="text" style="width:100%;padding:6px;font-size:12px;border:1px solid #cbd5e1;border-radius:6px" placeholder="@example"></div>
+        <div><label style="font-size:11px;color:#64748b">電話</label><input id="regTenantPhone" type="text" style="width:100%;padding:6px;font-size:12px;border:1px solid #cbd5e1;border-radius:6px" placeholder="+66-XX-XXXX-XXXX"></div>
+        <div><label style="font-size:11px;color:#64748b">入居ステータス</label><select id="regTenantMoveStatus" style="width:100%;padding:6px;font-size:12px;border:1px solid #cbd5e1;border-radius:6px"><option value="在宅">在宅</option><option value="退去済">退去済</option></select></div>
+      </div>
+      <div style="margin-top:12px;">
+        <label style="font-size:11px;color:#64748b">次回移動</label><input id="regTenantNextMove" type="text" style="width:100%;padding:6px;font-size:12px;border:1px solid #cbd5e1;border-radius:6px" placeholder="未定">
+      </div>
+      <div style="margin-top:12px;">
+        <label style="font-size:11px;color:#64748b">備考</label><textarea id="regTenantNote" style="width:100%;padding:6px;font-size:12px;border:1px solid #cbd5e1;border-radius:6px;min-height:60px"></textarea>
+      </div>
+      <button onclick="registerTenant()" class="btn btn-primary" style="margin-top:12px">賃借人を登録</button>
+    </div>`;
+    h += `<div style="font-size:11px;color:#94a3b8;margin-bottom:8px">※ 登録された賃借人はフラグ・入居履歴と紐付けできます（ページ再読み込みでリセットされます）</div>`;
+    const body = document.getElementById("listBody");
+    const cards = (arr, html) => {
+      document.getElementById("listCount").textContent = `${arr.length} ${t("count")}`;
+      body.innerHTML = h + (arr.length ? arr.map(html).join("") : `<div style="padding:24px;color:#94a3b8;font-size:13px">該当なし</div>`);
+    };
     cards(arr, t=>`<div class="row-card ${state.selected===t.id?"active":""}" onclick="select('tenant','${t.id}')">
       <div class="row-title">${t.name} <span class="chip">${t.moveStatus}</span></div>
       <div class="row-sub">${t.corp}｜${t.lang}</div>
@@ -1027,6 +1053,35 @@ async function callSOMReal(){
     </div>`;
     runJevSample();
   }
+}
+
+function registerTenant(){
+  const name = document.getElementById("regTenantName").value.trim();
+  if(!name){ alert("氏名を入力してください"); return; }
+  const id = "t" + String(100 + tenants.length + 1).padStart(2,"0");
+  const newTenant = {
+    id:id,
+    name:name,
+    type:document.getElementById("regTenantType").value,
+    corp:document.getElementById("regTenantCorp").value.trim() || "-",
+    nation:document.getElementById("regTenantNation").value,
+    lang:document.getElementById("regTenantLang").value.trim() || "日本語",
+    line:document.getElementById("regTenantLine").value.trim() || "-",
+    phone:document.getElementById("regTenantPhone").value.trim() || "-",
+    moveStatus:document.getElementById("regTenantMoveStatus").value,
+    nextMove:document.getElementById("regTenantNextMove").value.trim() || "未定",
+    note:document.getElementById("regTenantNote").value.trim() || "-"
+  };
+  tenants.push(newTenant);
+  alert(`賃借人「${name}」を登録しました（ID: ${id}）`);
+  document.getElementById("regTenantName").value="";
+  document.getElementById("regTenantCorp").value="";
+  document.getElementById("regTenantLang").value="";
+  document.getElementById("regTenantLine").value="";
+  document.getElementById("regTenantPhone").value="";
+  document.getElementById("regTenantNextMove").value="";
+  document.getElementById("regTenantNote").value="";
+  renderList();
 }
 
 /* ---------- nav ---------- */
