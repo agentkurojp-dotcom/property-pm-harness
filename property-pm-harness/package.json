@@ -1,0 +1,28 @@
+{
+  "name": "property-pm-harness",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Property Management Harness - Cloudflare Workers + Hono + React monorepo",
+  "scripts": {
+    "dev": "pnpm --filter=api dev & pnpm --filter=web dev",
+    "dev:api": "pnpm --filter=api dev",
+    "dev:web": "pnpm --filter=web dev",
+    "build": "pnpm --filter=api build && pnpm --filter=web build",
+    "build:api": "pnpm --filter=api build",
+    "build:web": "pnpm --filter=web build",
+    "db:generate": "pnpm --filter=api db:generate",
+    "db:migrate": "pnpm --filter=api db:migrate",
+    "db:studio": "pnpm --filter=api db:studio",
+    "db:push": "pnpm --filter=api db:push",
+    "lint": "pnpm --filter=api lint && pnpm --filter=web lint",
+    "typecheck": "pnpm --filter=api typecheck && pnpm --filter=web typecheck",
+    "test": "pnpm --filter=api test && pnpm --filter=web test"
+  },
+  "devDependencies": {
+    "wrangler": "^3.78.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "packageManager": "pnpm@9.12.0"
+}

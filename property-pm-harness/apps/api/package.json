@@ -1,0 +1,32 @@
+{
+  "name": "@property-pm-harness/api",
+  "version": "0.0.1",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "build": "wrangler deploy --dry-run",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src --ext .ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "wrangler d1 migrations apply property-pm-harness --local",
+    "db:migrate:prod": "wrangler d1 migrations apply property-pm-harness",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "hono": "^4.6.0",
+    "drizzle-orm": "^0.35.0",
+    "@property-pm-harness/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20240909.0",
+    "drizzle-kit": "^0.26.0",
+    "typescript": "^5.6.0",
+    "wrangler": "^3.78.0",
+    "vitest": "^2.1.0",
+    "eslint": "^9.10.0"
+  }
+}

@@ -1,0 +1,201 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-line;
+  }
+  
+  body {
+    @apply bg-bg text-text antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  
+  html {
+    @apply scroll-smooth;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  
+  .btn-primary {
+    @apply btn bg-brand text-white hover:bg-brand-dark focus-visible:ring-brand active:bg-brand-darker;
+  }
+  
+  .btn-secondary {
+    @apply btn bg-surface-100 text-text hover:bg-surface-200 focus-visible:ring-surface-500 active:bg-surface-300;
+  }
+  
+  .btn-ghost {
+    @apply btn bg-transparent text-text-secondary hover:bg-surface-100 focus-visible:ring-surface-500 active:bg-surface-200;
+  }
+  
+  .btn-danger {
+    @apply btn bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500 active:bg-red-800;
+  }
+  
+  .input {
+    @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm placeholder:text-text-tertiary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 transition-colors;
+  }
+  
+  .label {
+    @apply block text-sm font-medium text-text-secondary mb-1;
+  }
+  
+  .card {
+    @apply bg-white rounded-xl border border-line shadow-sm;
+  }
+  
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+  
+  .badge-primary {
+    @apply badge bg-brand-soft text-brand;
+  }
+  
+  .badge-success {
+    @apply badge bg-green-100 text-green-800;
+  }
+  
+  .badge-warning {
+    @apply badge bg-amber-100 text-amber-800;
+  }
+  
+  .badge-danger {
+    @apply badge bg-red-100 text-red-800;
+  }
+  
+  .badge-gray {
+    @apply badge bg-surface-100 text-text-secondary;
+  }
+  
+  /* Timeline styles */
+  .timeline {
+    @apply relative pl-6 border-l border-line;
+  }
+  
+  .timeline-item {
+    @apply relative pb-6 last:pb-0;
+  }
+  
+  .timeline-item::before {
+    @apply content-[''] absolute -left-[6px] top-0 w-2 h-2 rounded-full bg-brand border-2 border-white;
+  }
+  
+  /* Chat bubble styles */
+  .chat-bubble {
+    @apply max-w-[80%] px-3 py-2 rounded-2xl text-sm;
+  }
+  
+  .chat-bubble-sent {
+    @apply chat-bubble bg-brand text-white rounded-tr-md self-end;
+  }
+  
+  .chat-bubble-received {
+    @apply chat-bubble bg-surface-100 text-text rounded-tl-md self-start;
+  }
+  
+  .chat-bubble-system {
+    @apply chat-bubble bg-amber-50 text-amber-800 rounded-xl self-center text-center;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: theme('colors.surface.300') transparent;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: theme('colors.surface.300');
+    border-radius: 3px;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background-color: theme('colors.surface.400');
+  }
+  
+  /* Resize handle styles */
+  .resize-handle {
+    @apply w-1 h-full bg-line cursor-col-resize select-none transition-colors;
+  }
+  
+  .resize-handle:hover,
+  .resize-handle.active {
+    @apply bg-brand w-2;
+  }
+}
+
+/* CSS Custom Properties for brand colors */
+:root {
+  --brand: #1e3a5f;
+  --brand-dark: #162d4a;
+  --brand-darker: #0f2135;
+  --brand-soft: #eef4fb;
+  --brand-lighter: #d6e9f8;
+  --line: #e2e8f0;
+  --red: #e03131;
+  --amber: #f59f00;
+  --green: #2f9e44;
+  --blue: #1c7ed6;
+  --violet: #7048e8;
+  --teal: #0c8599;
+  --pink: #d6336c;
+  
+  /* Surface colors */
+  --surface-50: #f8fafc;
+  --surface-100: #f1f5f9;
+  --surface-200: #e2e8f0;
+  --surface-300: #cbd5e1;
+  --surface-400: #94a3b8;
+  --surface-500: #64748b;
+  --surface-600: #475569;
+  --surface-700: #334155;
+  --surface-800: #1e293b;
+  --surface-900: #0f172a;
+  
+  /* Text colors */
+  --text: #0f172a;
+  --text-secondary: #475569;
+  --text-tertiary: #94a3b8;
+  --text-inverse: #ffffff;
+  
+  /* Background colors */
+  --bg: #f8fafc;
+  --bg-white: #ffffff;
+  
+  /* Status colors */
+  --status-open: #1c7ed6;
+  --status-in-progress: #f59f00;
+  --status-waiting: #7048e8;
+  --status-resolved: #2f9e44;
+  --status-closed: #64748b;
+  
+  --priority-low: #64748b;
+  --priority-normal: #1c7ed6;
+  --priority-high: #f59f00;
+  --priority-urgent: #e03131;
+  
+  /* Flag type colors */
+  --type-maintenance: #1c7ed6;
+  --type-complaint: #e03131;
+  --type-inquiry: #7048e8;
+  --type-payment: #f59f00;
+  --type-contract: #0c8599;
+  --type-inspection: #2f9e44;
+  --type-other: #64748b;
+}

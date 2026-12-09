@@ -1,0 +1,4 @@
+# This directory holds Drizzle migrations
+# Run `pnpm db:generate` to create migrations
+# Run `pnpm db:migrate` to apply them locally
+# Run `pnpm db:migrate:prod` to apply them to production
