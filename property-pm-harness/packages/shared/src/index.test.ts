@@ -8,6 +8,8 @@ import {
   CreateDispatchInputSchema,
   CreateSlipInputSchema,
   LangSchema,
+  ApproveProposalInputSchema,
+  RejectProposalInputSchema,
 } from './index';
 
 describe('@pm-harness/shared validation', () => {
@@ -23,7 +25,7 @@ describe('@pm-harness/shared validation', () => {
     };
     const result = CreatePropertyInputSchema.safeParse(input);
     expect(result.success).toBe(true);
-    expect(result.data.contract_type).toBe('管理会社受け'); // default
+    if (result.success) expect(result.data.contract_type).toBe('管理会社受け'); // default
   });
 
   it('CreatePropertyInputSchema: invalid missing required', () => {
@@ -35,7 +37,7 @@ describe('@pm-harness/shared validation', () => {
     const input = { name: '山田', phone: '090-1111-2222', actor_id: 'u01' };
     const result = CreateTenantInputSchema.safeParse(input);
     expect(result.success).toBe(true);
-    expect(result.data.type).toBe('個人'); // default
+    if (result.success) expect(result.data.type).toBe('個人'); // default
   });
 
   it('CreateVendorInputSchema: valid minimal', () => {
@@ -82,5 +84,58 @@ describe('@pm-harness/shared validation', () => {
     expect(LangSchema.safeParse('th').success).toBe(true);
     expect(LangSchema.safeParse('en').success).toBe(true);
     expect(LangSchema.safeParse('fr').success).toBe(false);
+  });
+});
+
+describe("ApproveProposalInputSchema", () => {
+  it("skip_owner_approval=false の場合は skip_reason なしで通過する", () => {
+    const res = ApproveProposalInputSchema.safeParse({
+      actor_id: "u02",
+      expected_version: 2,
+      skip_owner_approval: false,
+    });
+    expect(res.success).toBe(true);
+    if (res.success) expect(res.data.skip_owner_approval).toBe(false);
+  });
+
+  it("skip_owner_approval=true で skip_reason が未指定の場合はエラーになる", () => {
+    const res = ApproveProposalInputSchema.safeParse({
+      actor_id: "u02",
+      expected_version: 2,
+      skip_owner_approval: true,
+    });
+    expect(res.success).toBe(false);
+  });
+
+  it("skip_owner_approval=true で skip_reason が5文字未満の場合はエラーになる", () => {
+    const res = ApproveProposalInputSchema.safeParse({
+      actor_id: "u02",
+      expected_version: 2,
+      skip_owner_approval: true,
+      skip_reason: "急ぎ",
+    });
+    expect(res.success).toBe(false);
+  });
+
+  it("skip_owner_approval=true で skip_reason が5文字以上の場合は通過する", () => {
+    const res = ApproveProposalInputSchema.safeParse({
+      actor_id: "u01",
+      expected_version: 2,
+      skip_owner_approval: true,
+      skip_reason: "緊急漏水のため事後報告とする",
+    });
+    expect(res.success).toBe(true);
+    if (res.success) expect(res.data.skip_reason).toBe("緊急漏水のため事後報告とする");
+  });
+});
+
+describe("RejectProposalInputSchema", () => {
+  it("rejected_reason が空の場合はエラーになる", () => {
+    const res = RejectProposalInputSchema.safeParse({
+      actor_id: "u02",
+      expected_version: 1,
+      rejected_reason: "",
+    });
+    expect(res.success).toBe(false);
   });
 });

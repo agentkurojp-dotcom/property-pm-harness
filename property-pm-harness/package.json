@@ -6,7 +6,7 @@
   ],
   "scripts": {
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "vitest run --reporter=verbose",
+    "test": "vitest run",
     "test:watch": "vitest",
     "dev": "wrangler dev",
     "db:migrate:local": "wrangler d1 migrations apply pm-harness-db --local",
@@ -14,9 +14,9 @@
     "db:reset:local": "npm run db:migrate:local && npm run db:seed:local"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20260702.1",
     "typescript": "^5.7.2",
-    "vitest": "^5.1.2",
-    "wrangler": "^4.50.0"
+    "vitest": "^3.0.0",
+    "wrangler": "^4.50.0",
+    "@cloudflare/workers-types": "^4.20260702.1"
   }
 }
