@@ -1,0 +1,22 @@
+{
+  "name": "property-pm-harness",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run --reporter=verbose",
+    "test:watch": "vitest",
+    "dev": "wrangler dev",
+    "db:migrate:local": "wrangler d1 migrations apply pm-harness-db --local",
+    "db:seed:local": "wrangler d1 execute pm-harness-db --local --file=packages/worker/seed.sql",
+    "db:reset:local": "npm run db:migrate:local && npm run db:seed:local"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260702.1",
+    "typescript": "^5.7.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.50.0"
+  }
+}
