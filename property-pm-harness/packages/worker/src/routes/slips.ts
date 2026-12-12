@@ -127,6 +127,29 @@ slipsRoute.post("/slips", async (c) => {
       paid,
       d.payer_name ?? null,
       d.ref_code ?? null,
+      verifyStatus,
+      autoStatus,
+      aiAnalysis,
+      JSON.stringify([["out", "AI（自動生成）", aiAnalysis]]),
+      d.wht_rate,
+      tawiStatus
+    ),
+    prepareAuditStmt(c.env.DB, {
+      entityType: "slip",
+      entityId: id,
+      action: "CREATE",
+      actorId: d.actor_id,
+      actorRole,
+      after: { id, fund_flow_type: flow, status: autoStatus, tawi_50_status: tawiStatus },
+      reason: "スリップ・請求レコード登録",
+      requestId: c.get("requestId"),
+    }),
+  ]);
+
+  const created = await c.env.DB.prepare("SELECT * FROM slips WHERE id = ?").bind(id).first();
+  return c.json({ item: created }, 201);
+});
+
 /* POST /api/slips/:id/match */
 slipsRoute.post("/slips/:id/match", async (c) => {
   const lang = c.get("lang");
@@ -199,26 +222,4 @@ slipsRoute.post("/slips/:id/match", async (c) => {
   await c.env.DB.batch(stmts);
   const updated = await c.env.DB.prepare("SELECT * FROM slips WHERE id = ?").bind(id).first();
   return c.json({ item: updated, owner_notified: shouldNotifyOwner });
-});
-      verifyStatus,
-      autoStatus,
-      aiAnalysis,
-      JSON.stringify([["out", "AI（自動生成）", aiAnalysis]]),
-      d.wht_rate,
-      tawiStatus
-    ),
-    prepareAuditStmt(c.env.DB, {
-      entityType: "slip",
-      entityId: id,
-      action: "CREATE",
-      actorId: d.actor_id,
-      actorRole,
-      after: { id, fund_flow_type: flow, status: autoStatus, tawi_50_status: tawiStatus },
-      reason: "スリップ・請求レコード登録",
-      requestId: c.get("requestId"),
-    }),
-  ]);
-
-  const created = await c.env.DB.prepare("SELECT * FROM slips WHERE id = ?").bind(id).first();
-  return c.json({ item: created }, 201);
 });

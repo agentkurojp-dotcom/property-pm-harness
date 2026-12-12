@@ -267,6 +267,36 @@ flagsRoute.post("/flags/:flagId/proposals", async (c) => {
     ).bind(
       id,
       flagId,
+      nextVersion,
+      d.draft_reply,
+      d.recommended_vendor_id ?? null,
+      d.owner_approval_required ? 1 : 0,
+      d.ai_model,
+      d.prompt_version,
+      d.confidence ?? null,
+      d.created_by
+    ),
+    c.env.DB.prepare(
+      `UPDATE flags
+       SET current_proposal_version = ?, status = 'PENDING_SALES', updated_at = datetime('now')
+       WHERE id = ?`
+    ).bind(nextVersion, flagId),
+    prepareAuditStmt(c.env.DB, {
+      entityType: "proposal",
+      entityId: id,
+      action: "PROPOSAL_CREATED",
+      actorId: d.created_by,
+      actorRole,
+      after: { id, flag_id: flagId, version: nextVersion, status: "PENDING_SALES" },
+      reason: `提案 v${nextVersion} 作成`,
+      requestId: c.get("requestId"),
+    }),
+  ]);
+
+  const created = await c.env.DB.prepare("SELECT * FROM proposals WHERE id = ?").bind(id).first();
+  return c.json({ item: created }, 201);
+});
+
 /* POST /api/proposals/:id/approve */
 flagsRoute.post("/proposals/:id/approve", async (c) => {
   const lang = c.get("lang");
@@ -367,6 +397,31 @@ flagsRoute.post("/proposals/:id/approve", async (c) => {
       eventType: needsOwner ? "OWNER_APPROVAL_REQUESTED" : "PROPOSAL_APPROVED_DISPATCH",
       payload: { flag_id: flag.id, proposal_id: id, version: proposal.version, lock_token: lockToken },
       idempotencyKey: `approve_${id}_v${proposal.version}`,
+    }),
+  ];
+
+  if (d.skip_owner_approval) {
+    stmts.push(
+      prepareAuditStmt(c.env.DB, {
+        entityType: "proposal",
+        entityId: id,
+        action: "OWNER_APPROVAL_SKIPPED",
+        actorId: d.actor_id,
+        actorRole,
+        before: { owner_approval_skipped: 0 },
+        after: { owner_approval_skipped: 1 },
+        skipReason: d.skip_reason ?? null,
+        reason: "権限者によるオーナー承認スキップ",
+        requestId: c.get("requestId"),
+      })
+    );
+  }
+
+  await c.env.DB.batch(stmts);
+  const updated = await c.env.DB.prepare("SELECT * FROM proposals WHERE id = ?").bind(id).first();
+  return c.json({ item: updated, flag_status: nextFlagStatus });
+});
+
 /* POST /api/proposals/:id/reject */
 flagsRoute.post("/proposals/:id/reject", async (c) => {
   const lang = c.get("lang");
@@ -412,6 +467,20 @@ flagsRoute.post("/proposals/:id/reject", async (c) => {
     prepareAuditStmt(c.env.DB, {
       entityType: "proposal",
       entityId: id,
+      action: "PROPOSAL_REJECTED",
+      actorId: d.actor_id,
+      actorRole,
+      before: { status: proposal.status, version: proposal.version },
+      after: { status: "SUPERSEDED", version: proposal.version, is_locked: 1 },
+      reason: d.rejected_reason,
+      requestId: c.get("requestId"),
+    }),
+  ]);
+
+  const updated = await c.env.DB.prepare("SELECT * FROM proposals WHERE id = ?").bind(id).first();
+  return c.json({ item: updated, flag_status: "NEEDS_REVISION" });
+});
+
 /* GET /api/flags/:flagId/dispatches */
 flagsRoute.get("/flags/:flagId/dispatches", async (c) => {
   const flagId = c.req.param("flagId");
@@ -467,6 +536,23 @@ flagsRoute.post("/flags/:flagId/dispatches", async (c) => {
       reason: "業者手配レコード登録",
       requestId: c.get("requestId"),
     }),
+    prepareOutboxStmt(c.env.DB, {
+      aggregateType: "vendor_dispatch",
+      aggregateId: id,
+      eventType: "VENDOR_DISPATCH_CREATED",
+      payload: { dispatch_id: id, flag_id: flagId, vendor_id: d.vendor_id, status: d.status },
+      idempotencyKey: `disp_${id}`,
+    }),
+  ]);
+
+  const created = await c.env.DB.prepare(
+    `SELECT d.*, v.name AS vendor_name FROM vendor_dispatches d LEFT JOIN vendors v ON v.id = d.vendor_id WHERE d.id = ?`
+  )
+    .bind(id)
+    .first();
+  return c.json({ item: created }, 201);
+});
+
 /* PATCH /api/dispatches/:id */
 flagsRoute.patch("/dispatches/:id", async (c) => {
   const lang = c.get("lang");
@@ -525,86 +611,4 @@ flagsRoute.patch("/dispatches/:id", async (c) => {
     .bind(id)
     .first();
   return c.json({ item: updated });
-});
-    prepareOutboxStmt(c.env.DB, {
-      aggregateType: "vendor_dispatch",
-      aggregateId: id,
-      eventType: "VENDOR_DISPATCH_CREATED",
-      payload: { dispatch_id: id, flag_id: flagId, vendor_id: d.vendor_id, status: d.status },
-      idempotencyKey: `disp_${id}`,
-    }),
-  ]);
-
-  const created = await c.env.DB.prepare(
-    `SELECT d.*, v.name AS vendor_name FROM vendor_dispatches d LEFT JOIN vendors v ON v.id = d.vendor_id WHERE d.id = ?`
-  )
-    .bind(id)
-    .first();
-  return c.json({ item: created }, 201);
-});
-      action: "PROPOSAL_REJECTED",
-      actorId: d.actor_id,
-      actorRole,
-      before: { status: proposal.status, version: proposal.version },
-      after: { status: "SUPERSEDED", version: proposal.version, is_locked: 1 },
-      reason: d.rejected_reason,
-      requestId: c.get("requestId"),
-    }),
-  ]);
-
-  const updated = await c.env.DB.prepare("SELECT * FROM proposals WHERE id = ?").bind(id).first();
-  return c.json({ item: updated, flag_status: "NEEDS_REVISION" });
-});
-    }),
-  ];
-
-  if (d.skip_owner_approval) {
-    stmts.push(
-      prepareAuditStmt(c.env.DB, {
-        entityType: "proposal",
-        entityId: id,
-        action: "OWNER_APPROVAL_SKIPPED",
-        actorId: d.actor_id,
-        actorRole,
-        before: { owner_approval_skipped: 0 },
-        after: { owner_approval_skipped: 1 },
-        skipReason: d.skip_reason ?? null,
-        reason: "権限者によるオーナー承認スキップ",
-        requestId: c.get("requestId"),
-      })
-    );
-  }
-
-  await c.env.DB.batch(stmts);
-  const updated = await c.env.DB.prepare("SELECT * FROM proposals WHERE id = ?").bind(id).first();
-  return c.json({ item: updated, flag_status: nextFlagStatus });
-});
-      nextVersion,
-      d.draft_reply,
-      d.recommended_vendor_id ?? null,
-      d.owner_approval_required ? 1 : 0,
-      d.ai_model,
-      d.prompt_version,
-      d.confidence ?? null,
-      d.created_by
-    ),
-    c.env.DB.prepare(
-      `UPDATE flags
-       SET current_proposal_version = ?, status = 'PENDING_SALES', updated_at = datetime('now')
-       WHERE id = ?`
-    ).bind(nextVersion, flagId),
-    prepareAuditStmt(c.env.DB, {
-      entityType: "proposal",
-      entityId: id,
-      action: "PROPOSAL_CREATED",
-      actorId: d.created_by,
-      actorRole,
-      after: { id, flag_id: flagId, version: nextVersion, status: "PENDING_SALES" },
-      reason: `提案 v${nextVersion} 作成`,
-      requestId: c.get("requestId"),
-    }),
-  ]);
-
-  const created = await c.env.DB.prepare("SELECT * FROM proposals WHERE id = ?").bind(id).first();
-  return c.json({ item: created }, 201);
 });
