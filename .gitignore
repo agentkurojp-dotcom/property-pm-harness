@@ -12,3 +12,12 @@ node_modules/
 __pycache__/
 *.pyc
 .env
+
+# ビルド成果物
+property-pm-harness/apps/web/dist/
+property-pm-harness/apps/api/dist/
+*.tsbuildinfo
+
+# Wrangler/Miniflare state
+property-pm-harness/.wrangler/
+property-pm-harness/apps/api/.wrangler/
