@@ -11,6 +11,7 @@ export interface Env {
   ENVIRONMENT: string;
   BIFROST_API_URL: string;
   BIFROST_API_KEY: string;
+  BETTER_AUTH_ISSUER?: string;
 }
 
 export interface AppEnv extends Env {

@@ -10,33 +10,15 @@ import { tenantsRoute } from "./routes/tenants";
 import { vendorsRoute } from "./routes/vendors";
 import { dispatchesRoute } from "./routes/dispatches";
 import { slipsRoute } from "./routes/slips";
+import tenantInquiriesRoute from "./routes/tenant_inquiries";
+import equipmentFlagsRoute from "./routes/equipment_flags";
+import immediateTicketsRoute from "./routes/immediate_tickets";
+import ownerApprovalsRoute from "./routes/owner_approvals";
 import { errorMiddleware, notFoundMiddleware } from "./middleware/error";
 import { authMiddleware, optionalAuthMiddleware } from "./middleware/auth";
 
-// Durable Object stubs for Agent Runtime and Workflows
-export class AgentRuntime {
-  state: any;
-  env: any;
-  constructor(state: any, env: any) {
-    this.state = state;
-    this.env = env;
-  }
-  async fetch(request: Request) {
-    return new Response("Agent Runtime", { status: 200 });
-  }
-}
-
-export class WorkflowRuntime {
-  state: any;
-  env: any;
-  constructor(state: any, env: any) {
-    this.state = state;
-    this.env = env;
-  }
-  async fetch(request: Request) {
-    return new Response("Workflow Runtime", { status: 200 });
-  }
-}
+// Re-export Durable Objects from do/index
+export { AgentRuntime, WorkflowRuntime } from "./do";
 
 const app = new Hono<AppEnv>();
 
@@ -59,12 +41,19 @@ app.route("/api", healthRoute);
 const api = new Hono<AppEnv>();
 api.use("*", authMiddleware());
 
+// Original routes
 api.route("/flags", flagsRoute);
 api.route("/properties", propertiesRoute);
 api.route("/tenants", tenantsRoute);
 api.route("/vendors", vendorsRoute);
 api.route("/dispatches", dispatchesRoute);
 api.route("/slips", slipsRoute);
+
+// CAP-001..CAP-008 routes
+api.route("/tenant-inquiries", tenantInquiriesRoute);      // CAP-001
+api.route("/equipment-flags", equipmentFlagsRoute);        // CAP-002
+api.route("/immediate-tickets", immediateTicketsRoute);    // CAP-004
+api.route("/owner-approvals", ownerApprovalsRoute);        // CAP-006
 
 app.route("/api", api);
 
