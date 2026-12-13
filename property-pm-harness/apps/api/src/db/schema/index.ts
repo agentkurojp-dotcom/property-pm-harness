@@ -7,3 +7,6 @@ export * from "./flags";
 export * from "./vendors";
 export * from "./dispatches";
 export * from "./slips";
+export * from "./tenant_inquiries";
+export * from "./equipment_flags";
+export * from "./audit_logs";

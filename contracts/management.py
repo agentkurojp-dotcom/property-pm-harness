@@ -23,12 +23,14 @@ class ContractUpdate(BaseModel):
     description: Optional[str] = None
     content: Optional[str] = None
 
+from pydantic import ConfigDict
+
+
 class ContractResponse(ContractBase):
     id: str
     version: int = 1
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 @router.get("", response_model=List[ContractResponse])

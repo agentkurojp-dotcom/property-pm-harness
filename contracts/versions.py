@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 from typing import List, Optional
 from uuid import uuid4
-from datetime import datetime
+from datetime import datetime, timezone
 
 router = APIRouter(prefix="/contracts", tags=["versions"])
 
@@ -18,14 +18,16 @@ class VersionBase(BaseModel):
 class VersionCreate(VersionBase):
     pass
 
+from pydantic import ConfigDict
+
+
 class VersionResponse(VersionBase):
     id: str
     contract_id: str
     version_number: int
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 @router.get("/{contract_id}/versions", response_model=List[VersionResponse])
@@ -45,7 +47,7 @@ async def create_version(contract_id: str, version: VersionCreate):
         id=str(uuid4()),
         contract_id=contract_id,
         version_number=version_number,
-        created_at=datetime.utcnow(),
+        created_at=datetime.now(timezone.utc),
         **version.model_dump()
     )
     versions_db[contract_id].append(new_version)

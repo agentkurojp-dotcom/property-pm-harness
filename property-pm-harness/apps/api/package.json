@@ -19,7 +19,9 @@
   "dependencies": {
     "hono": "^4.6.0",
     "drizzle-orm": "^0.35.0",
-    "@property-pm-harness/shared": "workspace:*"
+    "@property-pm-harness/shared": "workspace:*",
+    "zod": "^3.23.0",
+    "@hono/zod-validator": "^0.4.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20240909.0",
