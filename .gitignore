@@ -1,1 +1,23 @@
-property-pm-harness/クライアント提案用/
+# 開発成果物以外の格納庫（Git管理外）
+/docs/
+/クライアント提案用/
+
+# IDE/OS設定
+.idea/
+.vscode/
+.DS_Store
+
+# 依存関連
+node_modules/
+__pycache__/
+*.pyc
+.env
+
+# ビルド成果物
+property-pm-harness/apps/web/dist/
+property-pm-harness/apps/api/dist/
+*.tsbuildinfo
+
+# Wrangler/Miniflare state
+property-pm-harness/.wrangler/
+property-pm-harness/apps/api/.wrangler/
